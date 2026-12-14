@@ -6,6 +6,7 @@ import {
   DEFAULT_LICENSE,
   pyProjectLicenseLines,
   pythonProjectTargets,
+  textHelpers,
   updateRootPyProjectToml,
 } from '../../utils.js';
 import type { PyLibGeneratorSchema } from './schema.js';
@@ -40,6 +41,7 @@ export async function pyLibGenerator(tree: Tree, options: PyLibGeneratorSchema) 
     authorEmail: options.authorEmail,
     licenseLines: pyProjectLicenseLines(license, hasLicenseFile),
     summary: options.summary ?? 'My sample Python library',
+    ...textHelpers,
     tmpl: '',
   });
 

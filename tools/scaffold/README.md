@@ -115,7 +115,7 @@ All the commands given below, should be run from the monorepo root, unless state
 > 1. Use the same `<repo-namespace>` value for all projects.
 > 2. Use the same `<go-modules-prefix>` value for all projects.
 > 3. Ensure to use quotes while providing `<project-summary>` values.
-> 4. The `<license-type>` is an SPDX identifier like `MIT` or `Apache-2.0`, or a text like `Refer to LICENSE file`. `bufgen` requires `--license`; `typegen`, `py-lib`, `py-app`, `ts-lib` and `ts-app` default to `MIT`; `go-lib` and `go-app` have no license option. The monorepo root `LICENSE` file, when present, is copied into the published projects (`bufgen/py`, `bufgen/ts`, `py-lib`, `py-app`, `ts-lib`) whose license matches the root `package.json` `license` (or always, when the root declares none); for any other license, add the project's `LICENSE` yourself. Python projects declare the license only when it is a valid SPDX expression (`LicenseRef-...` included), as Python build tools reject other text such as `UNLICENSED` or `Proprietary`.
+> 4. The `<license-type>` is an SPDX expression like `MIT`, `Apache-2.0` or `MIT OR Apache-2.0` (written in its canonical case), or another value npm accepts, such as `UNLICENSED` or `SEE LICENSE IN <file>`. `bufgen` requires `--license`; `typegen`, `py-lib`, `py-app`, `ts-lib` and `ts-app` default to `MIT`; `go-lib` and `go-app` have no license option. The monorepo root `LICENSE` file, when present, is copied into the published projects (`bufgen/py`, `bufgen/ts`, `py-lib`, `py-app`, `ts-lib`) whose license matches the root `package.json` `license` (or always, when the root declares none); for any other license, add the project's `LICENSE` yourself. Python projects declare the license only when it is a valid SPDX expression (`LicenseRef-...` included), as Python build tools reject other text such as `UNLICENSED` or `Proprietary`.
 > 5. Use one of `bufgen` or `typegen` to generate common types for polyglot projects. Using both could make the codebase complex and harder to maintain.
 
 ---
@@ -183,7 +183,9 @@ pnpm nx sync
 >
 > * Golang code under `libs/go/gotypes`
 > * Python code under `libs/py/<repo-namespace>-pytypes`
-> * TypeScript code under `libs/ts/<repo-namespace>-tstypes`
+> * TypeScript code under `libs/ts/<repo-namespace>-tstypes`: its `src/index.ts` exports the model types, and the zod schemas as `schemas`
+>
+> Each run regenerates the models from `src/main.tsp` and formats them (biome, ruff, gofmt), so the generated libraries pass lint. `make all` needs `make`, `uv` (it runs a pinned `datamodel-code-generator` with `uvx`), Go (it runs a pinned `oapi-codegen`), network access for those, and the TypeSpec compiler and orval installed by `pnpm nx workspace-sync`. The repository namespace must start with a letter.
 
 ---
 

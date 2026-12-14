@@ -8,8 +8,10 @@ import {
   goDocSummary,
   goPackageName,
   isSpdxExpression,
+  packageJsonLicense,
   pyProjectLicenseLines,
   syncBufgen,
+  textHelpers,
 } from './utils.js';
 
 describe('goPackageName', () => {
@@ -52,6 +54,14 @@ describe('license helpers', () => {
       'GPL-2.0-or-later WITH Classpath-exception-2.0',
     );
     expect(canonicalSpdxExpression('LicenseRef-Proprietary')).toBe('LicenseRef-Proprietary');
+    // Deprecated identifiers are still SPDX.
+    expect(canonicalSpdxExpression('gpl-2.0+')).toBe('GPL-2.0+');
+  });
+
+  it('writes the canonical expression to package.json, other text as given', () => {
+    expect(packageJsonLicense('mit')).toBe('MIT');
+    expect(packageJsonLicense(' UNLICENSED ')).toBe('UNLICENSED');
+    expect(packageJsonLicense('SEE LICENSE IN LICENSE.txt')).toBe('SEE LICENSE IN LICENSE.txt');
   });
 
   it('rejects anything that is not an SPDX expression', () => {
@@ -103,6 +113,28 @@ describe('license helpers', () => {
   it('reports no LICENSE without a root LICENSE', () => {
     const tree = createTreeWithEmptyWorkspace();
     expect(copyRootLicense(tree, 'libs/py/a', 'MIT')).toBe(false);
+  });
+});
+
+describe('textHelpers', () => {
+  const text = `O'Brien & "Co" \\ $HOME \${x}`;
+
+  it('escapes for JSON and TOML strings', () => {
+    expect(JSON.parse(`"${textHelpers.quoted(text)}"`)).toBe(text);
+  });
+
+  it('escapes for TypeSpec strings, including interpolation', () => {
+    const interpolation = `${'$'}{b}`;
+    expect(textHelpers.typespec(`a ${interpolation}`)).toBe(`a \\${interpolation}`);
+  });
+
+  it('quotes one shell word for a Makefile recipe', () => {
+    expect(textHelpers.shell(`O'Brien $HOME`)).toBe(`'O'\\''Brien $$HOME'`);
+  });
+
+  it('escapes Python docstrings and folds lines', () => {
+    expect(textHelpers.docstring('say "hi" \\o/')).toBe('say \\"hi\\" \\\\o/');
+    expect(textHelpers.line(' a\n  b ')).toBe('a b');
   });
 });
 

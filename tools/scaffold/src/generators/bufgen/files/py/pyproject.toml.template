@@ -9,7 +9,7 @@ description = "The buf.build generated python bindings for <%= repoNamespace %>-
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 <%- licenseLines -%>
-authors = [{ name = "<%= authorName %>", email = "<%= authorEmail %>" }]
+authors = [{ name = "<%- quoted(authorName) %>", email = "<%- quoted(authorEmail) %>" }]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",

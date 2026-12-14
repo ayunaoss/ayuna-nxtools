@@ -1,7 +1,7 @@
 // Package main is the entry point of the <%= name %> application.
 <% if (docSummary) { -%>
 //
-// <%= docSummary %>
+// <%- docSummary %>
 <% } -%>
 package main
 

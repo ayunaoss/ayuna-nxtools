@@ -462,7 +462,11 @@ export const DEFAULT_LICENSE = 'MIT';
 
 const _require = createRequire(import.meta.url);
 const byLowerCase = (ids: string[]) => new Map(ids.map((id) => [id.toLowerCase(), id]));
-const SPDX_LICENSES = byLowerCase(_require('spdx-license-ids/index.json') as string[]);
+// Deprecated identifiers (e.g. `GPL-2.0`) are still valid SPDX and accepted by npm and PEP 639.
+const SPDX_LICENSES = byLowerCase([
+  ...(_require('spdx-license-ids/index.json') as string[]),
+  ...(_require('spdx-license-ids/deprecated.json') as string[]),
+]);
 const SPDX_EXCEPTIONS = byLowerCase(_require('spdx-exceptions/index.json') as string[]);
 const LICENSE_REF = /^(DocumentRef-[A-Za-z0-9.-]+:)?LicenseRef-[A-Za-z0-9.-]+$/;
 
@@ -524,6 +528,15 @@ export function canonicalSpdxExpression(expression: string): string | null {
   return out.join(' ').replace(/\( /g, '(').replace(/ \)/g, ')');
 }
 
+/**
+ * The license to write into a `package.json`: the canonical SPDX expression when it is one
+ * (`mit` -> `MIT`), otherwise the text as given (npm accepts e.g. `UNLICENSED` or
+ * `SEE LICENSE IN <file>`).
+ */
+export function packageJsonLicense(license: string): string {
+  return canonicalSpdxExpression(license) ?? license.trim();
+}
+
 export function isSpdxExpression(license: string): boolean {
   return canonicalSpdxExpression(license) !== null;
 }
@@ -574,10 +587,35 @@ export function pyProjectLicenseLines(license: string, hasLicenseFile: boolean):
   const expression = canonicalSpdxExpression(license);
 
   if (expression) lines.push(`license = "${expression}"`);
+  else
+    logger.warn(
+      `'${license}' is not an SPDX expression, so pyproject.toml gets no license field ` +
+        '(Python build tools reject other text); use LicenseRef-<name> for a custom license.',
+    );
   if (hasLicenseFile) lines.push('license-files = ["LICENSE"]');
 
   return lines.map((line) => `${line}\n`).join('');
 }
+
+// ===== Template text helpers =====
+
+/**
+ * Escapers for user text (author name and email, summary) in generated files. Nx renders
+ * templates with EJS, whose `<%= %>` HTML-escapes (`O'Brien` -> `O&#39;Brien`), so templates
+ * print user text with `<%- %>` through the escaper for the file's syntax.
+ */
+export const textHelpers = {
+  /** Contents of a double-quoted JSON or TOML basic string. */
+  quoted: (text: string): string => JSON.stringify(text).slice(1, -1),
+  /** Contents of a double-quoted TypeSpec string, where `${` starts an interpolation. */
+  typespec: (text: string): string => JSON.stringify(text).slice(1, -1).replace(/\$\{/g, '\\${'),
+  /** A single-quoted shell word inside a Makefile recipe (`$` doubled for make). */
+  shell: (text: string): string => `'${text.replace(/'/g, `'\\''`)}'`.replace(/\$/g, '$$$$'),
+  /** Contents of a Python triple-quoted docstring. */
+  docstring: (text: string): string => text.replace(/\\/g, '\\\\').replace(/"/g, '\\"'),
+  /** One line of Markdown or comment text. */
+  line: (text: string): string => text.replace(/\s+/g, ' ').trim(),
+};
 
 // ===== Workspace purge operations =====
 

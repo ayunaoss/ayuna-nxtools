@@ -7,7 +7,7 @@ using TypeSpec.OpenAPI;
 
 @service(#{ title: "<%= repoNamespaceClass %> Models" })
 @info(#{
-    contact: #{ name: "<%= authorName %>", email: "<%= authorEmail %>" },
+    contact: #{ name: "<%- typespec(authorName) %>", email: "<%- typespec(authorEmail) %>" },
     version: "0.1.0",
 })
 namespace <%= repoNamespaceClass %>;

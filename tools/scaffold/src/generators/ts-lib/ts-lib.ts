@@ -1,7 +1,13 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addProjectConfiguration, formatFiles, generateFiles, names, type Tree } from '@nx/devkit';
-import { copyRootLicense, DEFAULT_LICENSE, updatePnpmWorkspace } from '../../utils.js';
+import {
+  copyRootLicense,
+  DEFAULT_LICENSE,
+  packageJsonLicense,
+  textHelpers,
+  updatePnpmWorkspace,
+} from '../../utils.js';
 import type { TsLibGeneratorSchema } from './schema.js';
 
 const generatorDirectory = dirname(fileURLToPath(import.meta.url));
@@ -60,8 +66,9 @@ export async function tsLibGenerator(tree: Tree, options: TsLibGeneratorSchema) 
     repoNamespaceClass: resolvedNs.className,
     authorName: options.authorName,
     authorEmail: options.authorEmail,
-    license,
+    license: packageJsonLicense(license),
     summary: options.summary ?? 'My sample TypeScript library',
+    ...textHelpers,
     tmpl: '',
   });
 

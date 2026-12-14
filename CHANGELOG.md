@@ -3,6 +3,11 @@
 ### 🩹 Fixes
 
 - **scaffold:** make the typegen Makefile work in consumer workspaces ([af389ee](https://github.com/ayunaoss/ayuna-nxtools/commit/af389ee))
+- **scaffold:** typegen Makefile: pass `--license` to the libraries it scaffolds, format generated code, pin `oapi-codegen` and `datamodel-code-generator`, use the installed `tsp` and `orval`, export the models from the TypeScript library, remove stale models, and keep the steps in order under `make -j`
+- **scaffold:** typegen supports kebab-case namespaces and rejects ones starting with a digit; its `package.json` uses the author options
+- **scaffold:** author names, emails and summaries are written verbatim (no HTML escaping such as `&amp;`) and escaped for each file's syntax
+- **scaffold:** `package.json` gets the canonical SPDX license (`mit` -> `MIT`); deprecated SPDX identifiers are accepted; a license that cannot go into `pyproject.toml` prints a warning
+- **scaffold:** Go projects are named by their folder name
 
 ### ❤️ Thank You
 

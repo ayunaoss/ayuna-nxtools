@@ -14,10 +14,10 @@
   },
   "keywords": ["<%= repoNamespace %>", "typegen", "application"],
   "author": {
-    "name": "Ayuna OSS",
-    "email": "foss@ayuna.io"
+    "name": "<%- quoted(authorName) %>",
+    "email": "<%- quoted(authorEmail) %>"
   },
-  "license": "<%= license %>",
+  "license": "<%- quoted(license) %>",
   "engines": {
     "node": ">=24.0.0"
   },

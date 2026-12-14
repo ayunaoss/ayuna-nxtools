@@ -31,10 +31,10 @@
     "library"
   ],
   "author": {
-    "name": "<%= authorName %>",
-    "email": "<%= authorEmail %>"
+    "name": "<%- quoted(authorName) %>",
+    "email": "<%- quoted(authorEmail) %>"
   },
-  "license": "<%= license %>",
+  "license": "<%- quoted(license) %>",
   "engines": {
     "node": ">=22.0.0"
   },

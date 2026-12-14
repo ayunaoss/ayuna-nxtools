@@ -78,4 +78,17 @@ describe('py-lib generator', () => {
     expect(pyproject).toMatch(/requires-python = "[^"]+"\nauthors = /);
     expect(tree.exists('libs/py/test-namespace-test/LICENSE')).toBe(false);
   });
+
+  it('writes author and summary text verbatim, escaped for TOML and Python', async () => {
+    const summary = `Fish & "chips" <x>`;
+    await pyLibGenerator(tree, { ...options, authorName: `O'Brien & "Co"`, summary });
+    const pyproject = tree.read('libs/py/test-namespace-test/pyproject.toml', 'utf-8') ?? '';
+    expect(pyproject).toContain(`description = "Fish & \\"chips\\" <x>"`);
+    expect(pyproject).toContain(`name = "O'Brien & \\"Co\\""`);
+    const init = tree.read(
+      'libs/py/test-namespace-test/src/test_namespace_test/__init__.py',
+      'utf-8',
+    );
+    expect(init).toContain(`"""Fish & \\"chips\\" <x>"""`);
+  });
 });

@@ -3,7 +3,7 @@
   "type": "module",
   "name": "@<%= repoNamespace %>/<%= name %>",
   "version": "0.1.0",
-  "description": "<%= summary %>",
+  "description": "<%- quoted(summary) %>",
   "exports": {
     "./package.json": "./package.json",
     ".": {
@@ -43,10 +43,10 @@
   },
   "keywords": ["<%= repoNamespace %>", "<%= name %>", "library"],
   "author": {
-    "name": "<%= authorName %>",
-    "email": "<%= authorEmail %>"
+    "name": "<%- quoted(authorName) %>",
+    "email": "<%- quoted(authorEmail) %>"
   },
-  "license": "<%= license %>",
+  "license": "<%- quoted(license) %>",
   "engines": {
     "node": ">=24.0.0"
   },

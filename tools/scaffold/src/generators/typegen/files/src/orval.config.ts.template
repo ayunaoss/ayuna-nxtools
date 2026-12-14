@@ -1,7 +1,7 @@
 import { defineConfig } from 'orval';
 
 export default defineConfig({
-  <%= repoNamespace %>: {
+  <%- repoNamespaceKey %>: {
     output: {
       mode: 'single',
       target: '../../libs/ts/<%= repoNamespace %>-tstypes/src/<%= repoNamespace %>.ts',

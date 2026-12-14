@@ -3,7 +3,9 @@ import { fileURLToPath } from 'node:url';
 import { addProjectConfiguration, formatFiles, generateFiles, names, type Tree } from '@nx/devkit';
 import {
   copyRootLicense,
+  packageJsonLicense,
   pyProjectLicenseLines,
+  textHelpers,
   updateGoWork,
   updatePnpmWorkspace,
   updateRootPyProjectToml,
@@ -79,8 +81,9 @@ export async function initBufgenGenerator(tree: Tree, options: InitBufgenGenerat
     repoNamespaceClass: resolvedNs.className,
     authorName: options.authorName,
     authorEmail: options.authorEmail,
-    license: options.license,
+    license: packageJsonLicense(options.license),
     licenseLines: pyProjectLicenseLines(options.license, hasLicenseFile),
+    ...textHelpers,
     tmpl: '',
   });
 

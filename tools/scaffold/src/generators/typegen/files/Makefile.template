@@ -3,8 +3,12 @@ OPENAPI_OUT = dist/<%= repoNamespace %>.yaml
 TS_TYPES = $(LIBS_ROOT)/ts/<%= repoNamespace %>-tstypes
 PY_TYPES = $(LIBS_ROOT)/py/<%= repoNamespace %>-pytypes
 GO_TYPES = $(LIBS_ROOT)/go/gotypes
+# Generator versions are pinned so that regenerating gives the same code everywhere.
 OAPI_CODEGEN_VERSION = v2.9.0
+DATAMODEL_CODEGEN_VERSION = 0.111.0
 
+# The targets depend on each other's output; keep them in order under `make -j`.
+.NOTPARALLEL:
 .PHONY: generate all compile-tsp scaffold-libs generate-ts generate-py generate-go
 
 all: generate
@@ -12,9 +16,11 @@ all: generate
 generate: compile-tsp scaffold-libs generate-ts generate-py generate-go
 	@echo "✅ All models generated successfully."
 
+# Uses the TypeSpec compiler and orval installed by `pnpm nx workspace-sync`; `pnpm exec`
+# fails if they are missing instead of fetching an unrelated package of the same name.
 compile-tsp:
 	@echo "🔨 Compiling TypeSpec to OpenAPI 3..."
-	npx tsp compile src
+	pnpm exec tsp compile src
 
 scaffold-libs:
 	@echo "🧩 Scaffolding library directories..."
@@ -22,40 +28,48 @@ scaffold-libs:
 		pnpm nx g @ayunaio/scaffold:ts-lib \
 		--repoNamespace <%= repoNamespace %> \
 		--name tstypes \
-		--authorName "<%= authorName %>" \
-		--authorEmail "<%= authorEmail %>" \
-		--license "<%= license %>" \
+		--authorName <%- shell(authorName) %> \
+		--authorEmail <%- shell(authorEmail) %> \
+		--license <%- shell(license) %> \
 		--summary "TypeScript models for <%= repoNamespace %> generated from TypeSpec"; \
 	fi
 	if [ ! -d "$(PY_TYPES)" ]; then \
 		pnpm nx g @ayunaio/scaffold:py-lib \
 		--repoNamespace <%= repoNamespace %> \
 		--name pytypes \
-		--authorName "<%= authorName %>" \
-		--authorEmail "<%= authorEmail %>" \
-		--license "<%= license %>" \
-		--summary "Python models <%= repoNamespace %> generated from TypeSpec"; \
+		--authorName <%- shell(authorName) %> \
+		--authorEmail <%- shell(authorEmail) %> \
+		--license <%- shell(license) %> \
+		--summary "Python models for <%= repoNamespace %> generated from TypeSpec"; \
 	fi
 	if [ ! -d "$(GO_TYPES)" ]; then \
 		pnpm nx g @ayunaio/scaffold:go-lib \
 		--repoNamespace <%= repoNamespace %> \
 		--name gotypes \
 		--modulePrefix <%= goModPrefix %> \
-		--summary "Golang models <%= repoNamespace %> generated from TypeSpec"; \
+		--summary "Go models for <%= repoNamespace %> generated from TypeSpec"; \
 	fi
 
+# Models are regenerated from scratch, so models removed from main.tsp disappear. src/index.ts
+# exports the model types, and the zod schemas as `schemas` (both define the same type names).
 generate-ts:
 	@echo "📦 Generating TypeScript..."
-	npx orval --config src/orval.config.ts && \
+	rm -rf $(TS_TYPES)/src/models $(TS_TYPES)/src/<%= repoNamespace %>.ts && \
+	pnpm exec orval --config src/orval.config.ts && \
+	printf '%s\n' \
+		"export const tstypesVersion = '0.1.0';" \
+		"export * from './models/index.js';" \
+		"export * as schemas from './<%= repoNamespace %>.js';" \
+		> $(TS_TYPES)/src/index.ts && \
 	pnpm --dir $(TS_TYPES) exec biome check --write src && \
 	sync && pnpm nx run <%= repoNamespace %>-tstypes:build
 
 generate-py:
 	@echo "🐍 Generating Python (Pydantic v2)..."
-	uvx --from datamodel-code-generator[ruff] datamodel-codegen \
+	uvx --from 'datamodel-code-generator[ruff]==$(DATAMODEL_CODEGEN_VERSION)' datamodel-codegen \
 		--input $(OPENAPI_OUT) \
 		--input-file-type openapi \
-		--output $(PY_TYPES)/src/<%= repoNamespace %>_pytypes/models.py \
+		--output $(PY_TYPES)/src/<%= repoNamespaceSnake %>_pytypes/models.py \
 		--output-model-type pydantic_v2.BaseModel \
 		--target-python-version 3.12 \
 		--formatters ruff-format \
