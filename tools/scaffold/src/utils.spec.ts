@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
@@ -28,12 +28,16 @@ describe('goPackageName', () => {
   it('avoids Go keywords', () => {
     expect(goPackageName('type')).toBe('typepkg');
     expect(goPackageName('go')).toBe('gopkg');
+    expect(goPackageName('main')).toBe('mainpkg');
   });
 });
 
 describe('goDocSummary', () => {
   it('makes one sentence without a trailing period', () => {
-    expect(goDocSummary('  My  sample\nlibrary. ')).toBe('My sample library');
+    expect(goDocSummary('  My  sample\nlibrary ')).toBe('My sample library.');
+    expect(goDocSummary('My sample library.')).toBe('My sample library.');
+    expect(goDocSummary('Hi!')).toBe('Hi!');
+    expect(goDocSummary(' ')).toBe('');
   });
 });
 
@@ -149,14 +153,59 @@ describe('syncBufgen', () => {
     expect(commands).toEqual(['bufgen: buf generate']);
   });
 
-  it('does not generate without .proto sources', () => {
+  it('does nothing without .proto sources, even without buf.lock', () => {
     write('bufgen/buf.yaml');
-    write('bufgen/buf.lock');
     // Imported protos copied into generated or installed folders are not sources.
     write('bufgen/ts/node_modules/pkg/a.proto');
     write('bufgen/py/google/api/annotations.proto');
 
     syncBufgen(root, run);
     expect(commands).toEqual([]);
+  });
+
+  describe('when generation fails', () => {
+    const failOn =
+      (failing: string, writesLock = false) =>
+      (command: string, cwd: string) => {
+        run(command, cwd);
+        if (writesLock && command === 'buf dep update') write('bufgen/buf.lock', 'version: v2\n');
+        if (command === failing) throw new Error(`${failing} failed`);
+      };
+
+    beforeEach(() => {
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('fails without earlier generated code and drops an incomplete buf.lock', () => {
+      write('bufgen/buf.yaml');
+      write('bufgen/acme/v1/greeting.proto');
+
+      expect(syncBufgen(root, failOn('buf dep update', true))).toBe(false);
+      expect(existsSync(join(root, 'bufgen/buf.lock'))).toBe(false);
+    });
+
+    it('keeps a buf.lock that buf dep update completed', () => {
+      write('bufgen/buf.yaml');
+      write('bufgen/acme/v1/greeting.proto');
+
+      expect(syncBufgen(root, failOn('buf generate', true))).toBe(false);
+      expect(existsSync(join(root, 'bufgen/buf.lock'))).toBe(true);
+    });
+
+    it('keeps earlier generated code and goes on', () => {
+      write('bufgen/buf.yaml');
+      write('bufgen/buf.lock');
+      write('bufgen/acme/v1/greeting.proto');
+      write('bufgen/go/acme/v1/greeting.pb.go');
+
+      expect(syncBufgen(root, failOn('buf generate'))).toBe(true);
+      expect(existsSync(join(root, 'bufgen/buf.lock'))).toBe(true);
+      expect(commands).toEqual(['bufgen: buf generate']);
+    });
   });
 });

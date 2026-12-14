@@ -32,7 +32,7 @@
   "types": "./dist/esm/index.d.ts",
   "scripts": {
     "clean": "rimraf dist",
-    "deepclean": "rimraf dist node_modules .tsbuildinfo",
+    "deepclean": "rimraf dist out-tsc node_modules tsconfig.tsbuildinfo",
     "lint": "biome check src",
     "format": "biome format --write src",
     "test": "jest",
@@ -50,7 +50,7 @@
   "engines": {
     "node": ">=24.0.0"
   },
-  "files": ["dist", "LICENSE", "README.md"],
+  "files": ["dist", "!dist/**/*.tsbuildinfo", "LICENSE", "README.md"],
   "devDependencies": {
     "@biomejs/biome": "^2.5.15",
     "@types/jest": "^30.0.0",

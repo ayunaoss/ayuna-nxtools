@@ -411,7 +411,7 @@ const GO_KEYWORDS = new Set([
  * A valid Go package identifier from a project file name. A name that already is one is
  * kept as is (as earlier versions wrote it); otherwise it is lowercased with everything but
  * letters and digits removed (`core-lib` -> `corelib`), prefixed when it starts with a digit.
- * Go keywords get a `pkg` suffix.
+ * Go keywords and `main` get a `pkg` suffix.
  */
 export function goPackageName(name: string): string {
   let id = name;
@@ -422,13 +422,15 @@ export function goPackageName(name: string): string {
     if (/^[0-9]/.test(id)) id = `pkg${id}`;
   }
 
-  // A Go keyword (e.g. `type`) is not a valid package name either.
-  return GO_KEYWORDS.has(id) ? `${id}pkg` : id;
+  // A Go keyword (e.g. `type`) is not a valid package name, and a library cannot be
+  // package `main`.
+  return GO_KEYWORDS.has(id) || id === 'main' ? `${id}pkg` : id;
 }
 
-/** A summary as one doc-comment sentence (without its trailing period). */
+/** A summary as one doc-comment sentence, ending in `.` unless it already ends in `.!?`. */
 export function goDocSummary(summary: string): string {
-  return summary.replace(/\s+/g, ' ').trim().replace(/\.+$/, '');
+  const sentence = summary.replace(/\s+/g, ' ').trim();
+  return !sentence || /[.!?]$/.test(sentence) ? sentence : `${sentence}.`;
 }
 
 // ===== Python project targets =====
@@ -811,46 +813,88 @@ function hasProtoFiles(dir: string, top = true): boolean {
   return false;
 }
 
+function hasGeneratedGoCode(goDir: string): boolean {
+  if (!existsSync(goDir)) return false;
+
+  for (const filePath of filesIn(goDir)) {
+    if (filePath.endsWith('.pb.go')) return true;
+  }
+
+  return false;
+}
+
 /**
  * Prepares the bufgen code generation, so that the install and build steps that follow
- * find the generated bindings: resolves the buf dependencies into `buf.lock` when it is
- * missing (an existing lock is kept, so the dependency versions stay pinned), generates
- * the Go, Python and TypeScript code from the .proto files, and tidies `bufgen/go`.
- * Skipped when there is no `bufgen/buf.yaml`.
+ * find the generated bindings. When bufgen has .proto sources, it resolves the buf
+ * dependencies into `buf.lock` if that is missing (an existing lock is kept, so dependency
+ * versions stay pinned), generates the Go, Python and TypeScript code, and tidies
+ * `bufgen/go`. Skipped without `bufgen/buf.yaml` or .proto sources.
+ *
+ * Generation needs buf, the plugins of `bufgen/buf.gen.yaml` and network access to the
+ * Buf Schema Registry. When it fails, earlier generated code is kept and the sync goes on
+ * (returns true); without earlier generated code, it returns false.
  */
 export function syncBufgen(root: string, run: CommandRunner = runCommand): boolean {
   const bufgenDir = join(root, 'bufgen');
+  const lockPath = join(bufgenDir, 'buf.lock');
 
   if (!existsSync(join(bufgenDir, 'buf.yaml'))) {
     console.log('bufgen/buf.yaml not found, skipping bufgen code generation.');
     return true;
   }
 
-  if (!existsSync(join(bufgenDir, 'buf.lock'))) {
-    console.log('bufgen/buf.lock not found, resolving buf dependencies...');
-    run('buf dep update', bufgenDir);
-  }
-
   if (!hasProtoFiles(bufgenDir)) {
-    console.log('No .proto files found under bufgen, skipping buf generate.');
+    console.log('No .proto files found under bufgen, skipping bufgen code generation.');
     return true;
   }
 
-  console.log('Generating bufgen code...');
-  run('buf generate', bufgenDir);
-
   const goDir = join(bufgenDir, 'go');
-  if (existsSync(join(goDir, 'go.mod'))) {
-    run('go mod tidy', goDir);
-  }
+  const hadLock = existsSync(lockPath);
+  const hadGeneratedCode = hasGeneratedGoCode(goDir);
 
-  return true;
+  let resolvingLock = false;
+
+  try {
+    if (!hadLock) {
+      console.log('bufgen/buf.lock not found, resolving buf dependencies...');
+      resolvingLock = true;
+      run('buf dep update', bufgenDir);
+      resolvingLock = false;
+    }
+
+    console.log('Generating bufgen code...');
+    run('buf generate', bufgenDir);
+
+    if (existsSync(join(goDir, 'go.mod'))) {
+      run('go mod tidy', goDir);
+    }
+
+    return true;
+  } catch {
+    // A failed `buf dep update` can leave an incomplete lock, which later runs would keep.
+    if (resolvingLock && existsSync(lockPath)) unlinkSync(lockPath);
+
+    const help =
+      'It needs buf (the @bufbuild/buf dev dependency), the plugins in bufgen/buf.gen.yaml ' +
+      '(such as protoc-gen-openapi on PATH) and network access to buf.build. Fix that, ' +
+      'then rerun workspace-sync or the bufgen codegen target.';
+
+    if (hadGeneratedCode) {
+      console.warn(`bufgen code generation failed; keeping the existing generated code. ${help}`);
+      return true;
+    }
+
+    console.error(`bufgen code generation failed and there is no generated code. ${help}`);
+    return false;
+  }
 }
 
 export function syncRoot(root: string): boolean {
-  try {
-    syncBufgen(root);
+  // A bufgen failure does not stop the steps below: they still install and build the
+  // other projects, and the sync reports the failure at the end.
+  const bufgenOk = syncBufgen(root);
 
+  try {
     if (existsSync(join(root, 'go.work'))) {
       execSync('go work sync', { cwd: root, stdio: 'inherit' });
     }
@@ -868,7 +912,7 @@ export function syncRoot(root: string): boolean {
 
     execSync(' pnpm nx run-many -t build', { cwd: root, stdio: 'inherit' });
 
-    return true;
+    return bufgenOk;
   } catch {
     return false;
   }

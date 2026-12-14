@@ -6,7 +6,7 @@
   "description": "TypeSpec based model generator for Golang, Python and TypeScript",
   "scripts": {
     "clean": "rimraf dist",
-    "deepclean": "rimraf dist node_modules .tsbuildinfo",
+    "deepclean": "rimraf dist out-tsc node_modules tsconfig.tsbuildinfo",
     "lint": "biome check src",
     "format": "biome format --write src",
     "test": "jest",

@@ -226,7 +226,9 @@ pnpm nx workspace-sync
 pnpm nx sync
 ```
 
-Besides registering the projects, `workspace-sync` prepares the bufgen code generation when a `bufgen/buf.yaml` exists: it runs `buf dep update` when `bufgen/buf.lock` is missing (an existing lock is kept), `buf generate` when there are `.proto` files, and `go mod tidy` in `bufgen/go`. It then runs `go work sync`, cleans and reinstalls the pnpm packages (`pnpm clean && pnpm install`), runs `uv sync --refresh --all-groups --all-packages` and builds every project.
+Besides registering the projects, `workspace-sync` prepares the bufgen code generation when `bufgen/buf.yaml` and `.proto` files under `bufgen` exist: it runs `buf dep update` when `bufgen/buf.lock` is missing (an existing lock is kept, so dependency versions stay pinned; run the bufgen `codegen` target to update them), `buf generate`, and `go mod tidy` in `bufgen/go`. It then runs `go work sync`, cleans and reinstalls the pnpm packages (`pnpm clean && pnpm install`), runs `uv sync --refresh --all-groups --all-packages` and builds every project.
+
+> **NOTE**: The bufgen step needs `buf` (the `@bufbuild/buf` dev dependency installed above), the plugins listed in `bufgen/buf.gen.yaml` (the local `protoc-gen-openapi` must be on `PATH`) and network access to the [Buf Schema Registry](https://buf.build) for the remote plugins. If generation fails, the remaining steps still run: with earlier generated code in place it is kept and the sync succeeds with a warning; without it, the sync reports a failure once the other steps are done.
 
 ---
 
@@ -259,7 +261,7 @@ pnpm nx sync
 
 ### Cleanup stale workspace entries
 
-In case you have manually deleted any of the generated projects, run the following command to update the the root-level go.work, pnpm-workspace.yaml and pyproject.toml files. This command is idempotent.
+In case you have manually deleted any of the generated projects, run the following command to remove their entries from the root-level go.work, pnpm-workspace.yaml and pyproject.toml files. Like `workspace-sync`, it then prepares the bufgen code generation, reinstalls the dependencies and builds every project. This command is idempotent.
 
 ```bash
 pnpm nx workspace-purge

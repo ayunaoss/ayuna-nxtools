@@ -1,7 +1,7 @@
 // Package <%= packageName %> is the <%= name %> library.
 <% if (docSummary) { -%>
 //
-// <%= docSummary %>.
+// <%= docSummary %>
 <% } -%>
 package <%= packageName %>
 
