@@ -115,7 +115,7 @@ All the commands given below, should be run from the monorepo root, unless state
 > 1. Use the same `<repo-namespace>` value for all projects.
 > 2. Use the same `<go-modules-prefix>` value for all projects.
 > 3. Ensure to use quotes while providing `<project-summary>` values.
-> 4. All generators except `go-lib`/`go-app` accept `--license <license-type>` (default `MIT`); the monorepo root `LICENSE` file, when present, is copied into published projects (bufgen, `ts-lib`, `py-lib`, `py-app`). The `<license-type>` can be SPDX identifiers like `MIT`, `Apache-2.0`, or `Refer to LICENSE file` text.
+> 4. The `<license-type>` is an SPDX identifier like `MIT` or `Apache-2.0`, or a text like `Refer to LICENSE file`. `bufgen` requires `--license`; `typegen`, `py-lib`, `py-app`, `ts-lib` and `ts-app` default to `MIT`; `go-lib` and `go-app` have no license option. The monorepo root `LICENSE` file, when present, is copied into the published projects (`bufgen/py`, `bufgen/ts`, `py-lib`, `py-app`, `ts-lib`). Python projects declare the license only when it is an SPDX expression, as Python build tools reject other text.
 > 5. Use one of `bufgen` or `typegen` to generate common types for polyglot projects. Using both could make the codebase complex and harder to maintain.
 
 ---
@@ -161,7 +161,7 @@ pnpm nx run <repo-namespace>-bufgen:codegen
 # Makefile to generate golang, python and typescript code from
 # TypeSpec definitions in src/main.tsp file. Update the file
 # and add the required model definitions and generate the code.
-pnpm nx g @ayunaio/scaffold:typegen --repoNamespace <repo-namespace> --authorName <author-name> --authorEmail <author-email> --goModPrefix <go-module-prefix>
+pnpm nx g @ayunaio/scaffold:typegen --repoNamespace <repo-namespace> --authorName <author-name> --authorEmail <author-email> --license <license-type> --goModPrefix <go-module-prefix>
 
 # Synchronize the workspace
 pnpm nx workspace-sync
@@ -200,19 +200,19 @@ pnpm nx g @ayunaio/scaffold:go-app --repoNamespace <repo-namespace> --name <proj
 
 # To generate a Python library and register it
 # in the root-level pyproject.toml file
-pnpm nx g @ayunaio/scaffold:py-lib --repoNamespace <repo-namespace> --name <project-name> --authorName <author-name> --authorEmail <author-email> --summary <project-summary>
+pnpm nx g @ayunaio/scaffold:py-lib --repoNamespace <repo-namespace> --name <project-name> --authorName <author-name> --authorEmail <author-email> --license <license-type> --summary <project-summary>
 
 # To generate a Python application and register it
 # in the root-level pyproject.toml file
-pnpm nx g @ayunaio/scaffold:py-app --repoNamespace <repo-namespace> --name <project-name> --authorName <author-name> --authorEmail <author-email> --summary <project-summary>
+pnpm nx g @ayunaio/scaffold:py-app --repoNamespace <repo-namespace> --name <project-name> --authorName <author-name> --authorEmail <author-email> --license <license-type> --summary <project-summary>
 
 # To generate a TypeScript library and register it
 # in the root-level pnpm-workspace.yaml file
-pnpm nx g @ayunaio/scaffold:ts-lib --repoNamespace <repo-namespace> --name <project-name> --authorName <author-name> --authorEmail <author-email> --summary <project-summary>
+pnpm nx g @ayunaio/scaffold:ts-lib --repoNamespace <repo-namespace> --name <project-name> --authorName <author-name> --authorEmail <author-email> --license <license-type> --summary <project-summary>
 
 # To generate a TypeScript application and register it
 # in the root-level pnpm-workspace.yaml file
-pnpm nx g @ayunaio/scaffold:ts-app --repoNamespace <repo-namespace> --name <project-name> --authorName <author-name> --authorEmail <author-email> --summary <project-summary>
+pnpm nx g @ayunaio/scaffold:ts-app --repoNamespace <repo-namespace> --name <project-name> --authorName <author-name> --authorEmail <author-email> --license <license-type> --summary <project-summary>
 ```
 
 ---
