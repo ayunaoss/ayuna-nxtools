@@ -32,4 +32,26 @@ describe('typegen generator', () => {
     pkg = JSON.parse(tree.read('typegen/package.json', 'utf-8') ?? '{}');
     expect(pkg.license).toBe('Apache-2.0');
   });
+
+  it('typechecks into out-tsc, builds with tsconfig.app.json and ships a sample spec', async () => {
+    await initTypegenGenerator(tree, options);
+    const tsconfig = JSON.parse(tree.read('typegen/tsconfig.json', 'utf-8') ?? '{}');
+    expect(tsconfig.compilerOptions).toMatchObject({
+      declaration: true,
+      composite: true,
+      outDir: 'out-tsc',
+    });
+    const appTsconfig = JSON.parse(tree.read('typegen/tsconfig.app.json', 'utf-8') ?? '{}');
+    expect(appTsconfig).toMatchObject({
+      extends: './tsconfig.json',
+      compilerOptions: { outDir: 'dist', declaration: false, composite: false },
+    });
+    const pkg = JSON.parse(tree.read('typegen/package.json', 'utf-8') ?? '{}');
+    expect(pkg.scripts.build).toContain('tsc -p tsconfig.app.json');
+    expect(pkg.scripts.test).toBe('jest');
+    expect(pkg.devDependencies.typescript).toBe('~6.0.3');
+    const spec = tree.read('typegen/src/orval.config.spec.ts', 'utf-8');
+    expect(spec).toContain("jest.mock('orval'");
+    expect(spec).toContain('config.testns');
+  });
 });

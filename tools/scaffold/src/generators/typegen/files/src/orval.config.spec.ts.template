@@ -1,0 +1,12 @@
+import config from './orval.config.js';
+
+// orval ships ESM only, which jest cannot require; defineConfig only returns its argument.
+jest.mock('orval', () => ({ defineConfig: <T>(options: T): T => options }));
+
+describe('<%= repoNamespace %>-typegen orval config', () => {
+  it('generates zod models from the TypeSpec OpenAPI output', () => {
+    const project = config.<%= repoNamespace %>;
+    expect(project.input).toMatchObject({ target: '../dist/<%= repoNamespace %>.yaml' });
+    expect(project.output).toMatchObject({ client: 'zod' });
+  });
+});

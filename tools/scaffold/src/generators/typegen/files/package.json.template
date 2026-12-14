@@ -10,7 +10,7 @@
     "lint": "biome check src",
     "format": "biome format --write src",
     "test": "jest",
-    "build": "pnpm run clean && tsc -p tsconfig.json"
+    "build": "pnpm run clean && tsc -p tsconfig.app.json"
   },
   "keywords": ["<%= repoNamespace %>", "typegen", "application"],
   "author": {
