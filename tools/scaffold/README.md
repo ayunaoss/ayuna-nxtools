@@ -23,8 +23,8 @@ The provided generators are;
 * **typegen**: Codegen using **[TypeSpec](https://typespec.io/)** definitions
 * **go-lib**: Golang library project using `go 1.27`
 * **go-app**: Golang application project using `go 1.27`
-* **py-lib**: Python library project using `uv` with `python 3.12`
-* **py-app**: Python application project using `uv` with `python 3.12`
+* **py-lib**: Python library project using `uv` with `python 3.12`; `lint` (ruff), `typecheck` ([ty](https://docs.astral.sh/ty/)) and `test` (pytest) targets
+* **py-app**: Python application project using `uv` with `python 3.12`; `lint` (ruff), `typecheck` ([ty](https://docs.astral.sh/ty/)) and `test` (pytest) targets
 * **ts-lib**: TypeScript library project using `pnpm` with `nodejs 24.x`
 * **ts-app**: TypeScript application project using `pnpm` with `nodejs 24.x`
 

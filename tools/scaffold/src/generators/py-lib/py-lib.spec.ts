@@ -39,7 +39,7 @@ describe('py-lib generator', () => {
       },
       typecheck: {
         executor: 'nx:run-commands',
-        options: { command: 'uv run --active pyright', cwd },
+        options: { command: 'uv run --active ty check', cwd },
       },
       test: {
         executor: 'nx:run-commands',

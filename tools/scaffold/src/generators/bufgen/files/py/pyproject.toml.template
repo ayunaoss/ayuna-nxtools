@@ -26,8 +26,8 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pylint>=3.2.6,<4.0.0",
-    "pyright>=1.1.376,<2.0.0",
     "ruff>=0.8.3,<1.0.0",
+    "ty>=1.4.0,<2.0.0",
     "types-protobuf>=7.35.1.20260821",
 ]
 test = ["pytest>=9.0.2", "pytest-asyncio>=1.3.0", "pytest-dependency>=0.6.1"]
@@ -46,10 +46,13 @@ include = [
 ]
 exclude = ["tests", "pytest.ini", "uv.lock"]
 
-[tool.pyright]
+[tool.ty.src]
 include = ["<%= repoNamespace %>"]
-exclude = ["**/.*", ".venv", "**/buf", "**/node_modules", "**/__pycache__"]
-reportAttributeAccessIssue = false
+exclude = ["**/buf"]
+
+[tool.ty.rules]
+# protobuf generates message attributes at runtime
+missing-attribute = "ignore"
 
 [tool.pylint."messages control"]
 disable = "all"

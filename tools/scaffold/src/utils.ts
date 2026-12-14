@@ -451,7 +451,7 @@ export function pythonProjectTargets(projectRoot: string): Record<string, Target
   return {
     build: command('uv sync --active --all-groups --inexact'),
     lint: command('uv run --active ruff check .'),
-    typecheck: command('uv run --active pyright'),
+    typecheck: command('uv run --active ty check'),
     test: command('uv run --active --group test pytest'),
   };
 }
