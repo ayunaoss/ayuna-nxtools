@@ -1,3 +1,14 @@
+## 0.2.1 (2026-12-14)
+
+### 🩹 Fixes
+
+- **scaffold:** make the typegen Makefile work in consumer workspaces ([af389ee](https://github.com/ayunaoss/ayuna-nxtools/commit/af389ee))
+
+### ❤️ Thank You
+
+- Ayuna OSS
+- Claude Opus 5.5
+
 ## 0.2.0 (2026-12-14)
 
 ### 🚀 Features
