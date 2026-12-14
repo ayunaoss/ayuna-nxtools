@@ -9,7 +9,8 @@
   "nx": {
     "targets": {
       "workspace-sync": {},
-      "workspace-purge": {}
+      "workspace-purge": {},
+      "projects-sync": {}
     }
   },
   "private": true,
