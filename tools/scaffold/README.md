@@ -31,7 +31,7 @@ The provided generators are;
 The provided executors are;
 
 * **workspace-sync**: Synchronize the workspace state
-* **projects-sync**: Register missing projects in the workspace files only (no install or build)
+* **projects-sync**: Register missing projects in the workspace files only, without installing or building
 * **workspace-purge**: Purge the workspace state
 
 ## Installation
@@ -226,11 +226,34 @@ pnpm nx workspace-sync
 pnpm nx sync
 ```
 
-`workspace-sync` also runs `go work sync`, cleans and reinstalls pnpm packages, runs `uv sync` and builds every project. To only add the missing entries to go.work, pyproject.toml and pnpm-workspace.yaml, without installing or building anything, run the following instead.
+Besides registering the projects, `workspace-sync` runs `go work sync`, cleans and reinstalls the pnpm packages (`pnpm clean && pnpm install`), runs `uv sync --refresh --all-groups --all-packages` and builds every project.
+
+---
+
+### Register projects only
+
+`projects-sync` registers projects the same way as `workspace-sync`, but stops there: it does not resolve dependencies, clean, install or build. Use it when you want to control those steps yourself, for example in CI, after moving or copying project folders into `apps/<lang>/` or `libs/<lang>/`, or to check that the workspace files are up to date without waiting for a full install and build.
+
+It scans the following folders and adds every project that is missing from the root-level workspace files. Existing entries are kept, so the command is idempotent.
+
+| Workspace file        | Projects (marker file)                                  |
+| --------------------- | ------------------------------------------------------- |
+| `go.work`             | `apps/go/*`, `libs/go/*`, `bufgen/go` (`go.mod`)         |
+| `pyproject.toml`      | `apps/py/*`, `libs/py/*`, `bufgen/py` (`pyproject.toml`) |
+| `pnpm-workspace.yaml` | `apps/ts/*`, `libs/ts/*`, `bufgen/ts`, `typegen` (`package.json`) |
 
 ```bash
+# Register the missing projects only
 pnpm nx projects-sync
+
+# Then install and build as needed, for example
+go work sync
+pnpm install
+uv sync --all-groups --all-packages
+pnpm nx sync
 ```
+
+> **NOTE**: `projects-sync` needs the `projects-sync` entries in `nx.json` and `package.json` shown under [Add plugin provided executors](#add-plugin-provided-executors). It only adds entries; to remove the entries of deleted projects, use `workspace-purge`.
 
 ---
 
