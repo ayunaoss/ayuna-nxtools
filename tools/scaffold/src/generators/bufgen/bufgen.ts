@@ -1,7 +1,13 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addProjectConfiguration, formatFiles, generateFiles, names, type Tree } from '@nx/devkit';
-import { updateGoWork, updatePnpmWorkspace, updateRootPyProjectToml } from '../../utils.js';
+import {
+  copyRootLicense,
+  pyProjectLicenseLines,
+  updateGoWork,
+  updatePnpmWorkspace,
+  updateRootPyProjectToml,
+} from '../../utils.js';
 import type { InitBufgenGeneratorSchema } from './schema.js';
 
 const generatorDirectory = dirname(fileURLToPath(import.meta.url));
@@ -61,6 +67,11 @@ export async function initBufgenGenerator(tree: Tree, options: InitBufgenGenerat
     },
   });
 
+  // bufgen/py and bufgen/ts are published packages whose manifests ship a LICENSE file.
+  const hasLicenseFile = ['bufgen/py', 'bufgen/ts']
+    .map((projectRoot) => copyRootLicense(tree, projectRoot))
+    .every(Boolean);
+
   generateFiles(tree, join(generatorDirectory, 'files'), 'bufgen', {
     goModulePath,
     goModPrefix,
@@ -69,6 +80,7 @@ export async function initBufgenGenerator(tree: Tree, options: InitBufgenGenerat
     authorName: options.authorName,
     authorEmail: options.authorEmail,
     license: options.license,
+    licenseLines: pyProjectLicenseLines(options.license, hasLicenseFile),
     tmpl: '',
   });
 

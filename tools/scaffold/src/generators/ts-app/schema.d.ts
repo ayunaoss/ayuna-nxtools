@@ -3,5 +3,6 @@ export interface TsAppGeneratorSchema {
   name: string;
   authorName: string;
   authorEmail: string;
+  license?: string;
   summary?: string;
 }

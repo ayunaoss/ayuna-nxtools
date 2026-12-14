@@ -1,7 +1,13 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addProjectConfiguration, formatFiles, generateFiles, names, type Tree } from '@nx/devkit';
-import { updateRootPyProjectToml } from '../../utils.js';
+import {
+  copyRootLicense,
+  DEFAULT_LICENSE,
+  pyProjectLicenseLines,
+  pythonProjectTargets,
+  updateRootPyProjectToml,
+} from '../../utils.js';
 import type { PyLibGeneratorSchema } from './schema.js';
 
 const generatorDirectory = dirname(fileURLToPath(import.meta.url));
@@ -17,16 +23,10 @@ export async function pyLibGenerator(tree: Tree, options: PyLibGeneratorSchema) 
     root: projectRoot,
     projectType: 'library',
     sourceRoot: projectRoot,
-    targets: {
-      build: {
-        executor: 'nx:run-commands',
-        options: {
-          command: `uv sync --active --all-groups`,
-          cwd: projectRoot,
-        },
-      },
-    },
+    targets: pythonProjectTargets(projectRoot),
   });
+
+  const hasLicenseFile = copyRootLicense(tree, projectRoot);
 
   generateFiles(tree, join(generatorDirectory, 'files'), projectRoot, {
     name: resolvedNames.fileName,
@@ -37,6 +37,7 @@ export async function pyLibGenerator(tree: Tree, options: PyLibGeneratorSchema) 
     repoNamespaceClass: resolvedNs.className,
     authorName: options.authorName,
     authorEmail: options.authorEmail,
+    licenseLines: pyProjectLicenseLines(options.license ?? DEFAULT_LICENSE, hasLicenseFile),
     summary: options.summary ?? 'My sample Python library',
     tmpl: '',
   });

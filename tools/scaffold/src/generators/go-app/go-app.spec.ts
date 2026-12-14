@@ -21,4 +21,12 @@ describe('go-app generator', () => {
     const config = readProjectConfiguration(tree, 'test');
     expect(config).toBeDefined();
   });
+
+  it('builds into dist and ships a linted entry point', async () => {
+    await goAppGenerator(tree, options);
+    const config = readProjectConfiguration(tree, 'test');
+    expect(config.targets?.build.options.command).toBe('go mod tidy && go build -v -o dist/ ./...');
+    expect(tree.read('apps/go/test/main.go', 'utf-8')).toMatch(/^\/\/ Package main /);
+    expect(tree.read('apps/go/test/.golangci.yml', 'utf-8')).toMatch(/^version: "2"\n/);
+  });
 });

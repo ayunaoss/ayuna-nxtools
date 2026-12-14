@@ -8,8 +8,10 @@
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
+    "rootDir": "src",
+    "outDir": "out-tsc",
     "types": ["jest", "node"]
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["node_modules", "dist", "**/*.spec.ts", "**/*.test.ts"]
+  "exclude": ["node_modules", "dist", "out-tsc", "**/*.spec.ts", "**/*.test.ts"]
 }

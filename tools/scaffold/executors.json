@@ -10,6 +10,11 @@
       "schema": "./dist/executors/codepurge-proto/schema.json",
       "description": "Remove generated protobuf artifacts that no longer have a source schema"
     },
+    "projects-sync": {
+      "implementation": "./dist/executors/projects-sync/executor.js",
+      "schema": "./dist/executors/projects-sync/schema.json",
+      "description": "Add missing project entries to go.work, pyproject.toml, and pnpm-workspace.yaml without installing or building"
+    },
     "workspace-purge": {
       "implementation": "./dist/executors/workspace-purge/executor.js",
       "schema": "./dist/executors/workspace-purge/schema.json",

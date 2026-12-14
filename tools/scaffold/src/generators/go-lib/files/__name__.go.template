@@ -1,4 +1,7 @@
-package <%= name %>
+// Package <%= packageName %> is the <%= name %> library.
+//
+// <%= docSummary %>.
+package <%= packageName %>
 
 import (
 	"fmt"
@@ -7,6 +10,7 @@ import (
 	// _ "<%= modulePrefix %>/bufgen/go/<%= repoNamespace %>/v1"
 )
 
+// Hello returns a greeting for name from the <%= name %> library.
 func Hello(name string) string {
-    return fmt.Sprintf("Hello, %s! From go library: <%= name %>", name)
+	return fmt.Sprintf("Hello, %s! From go library: <%= name %>", name)
 }

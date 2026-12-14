@@ -21,9 +21,7 @@
   "scripts": {
     "clean": "rimraf dist",
     "deepclean": "rimraf dist node_modules .tsbuildinfo",
-    "lint": "biome check <%= repoNamespace %> buf",
     "format": "echo 'No formatting required for generated code'",
-    "test": "jest",
     "build": "pnpm run clean && tsc -p tsconfig.json",
     "prepublishOnly": "pnpm run build"
   },
@@ -55,7 +53,7 @@
     "@swc/core": "^1.16.13",
     "@swc/jest": "0.2.39",
     "ts-node": "^10.9.2",
-    "typescript": "^5.9.3",
+    "typescript": "~6.0.3",
     "@bufbuild/protobuf": "^2.14.0",
     "@bufbuild/protovalidate": "^1.2.0",
     "@connectrpc/connect": "^2.1.2"

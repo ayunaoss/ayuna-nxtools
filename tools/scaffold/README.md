@@ -31,6 +31,7 @@ The provided generators are;
 The provided executors are;
 
 * **workspace-sync**: Synchronize the workspace state
+* **projects-sync**: Register missing projects in the workspace files only (no install or build)
 * **workspace-purge**: Purge the workspace state
 
 ## Installation
@@ -77,6 +78,10 @@ Ensure that the `nx.json` files under the monorepo root contains the following e
     "workspace-purge": {
       "executor": "@ayunaio/scaffold:workspace-purge",
       "cache": false
+    },
+    "projects-sync": {
+      "executor": "@ayunaio/scaffold:projects-sync",
+      "cache": false
     }
 }
 ```
@@ -87,7 +92,8 @@ Ensure that the `package.json` file in the monorepo root contains the following 
 "nx": {
     "targets": {
       "workspace-sync": {},
-      "workspace-purge": {}
+      "workspace-purge": {},
+      "projects-sync": {}
     }
 }
 ```
@@ -109,7 +115,7 @@ All the commands given below, should be run from the monorepo root, unless state
 > 1. Use the same `<repo-namespace>` value for all projects.
 > 2. Use the same `<go-modules-prefix>` value for all projects.
 > 3. Ensure to use quotes while providing `<project-summary>` values.
-> 4. The `<license-type>` can be SPDX identifiers like `MIT`, `Apache-2.0`, or `Refer to LICENSE file` text.
+> 4. All generators except `go-lib`/`go-app` accept `--license <license-type>` (default `MIT`); the monorepo root `LICENSE` file, when present, is copied into published projects (bufgen, `ts-lib`, `py-lib`, `py-app`). The `<license-type>` can be SPDX identifiers like `MIT`, `Apache-2.0`, or `Refer to LICENSE file` text.
 > 5. Use one of `bufgen` or `typegen` to generate common types for polyglot projects. Using both could make the codebase complex and harder to maintain.
 
 ---
@@ -218,6 +224,12 @@ In order to ensure all generated (using *pnpm nx g @ayunaio/scaffold:...*), work
 ```bash
 pnpm nx workspace-sync
 pnpm nx sync
+```
+
+`workspace-sync` also runs `go work sync`, cleans and reinstalls pnpm packages, runs `uv sync` and builds every project. To only add the missing entries to go.work, pyproject.toml and pnpm-workspace.yaml, without installing or building anything, run the following instead.
+
+```bash
+pnpm nx projects-sync
 ```
 
 ---

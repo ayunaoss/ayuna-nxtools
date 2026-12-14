@@ -22,4 +22,29 @@ describe('bufgen generator', () => {
     const config = readProjectConfiguration(tree, 'testns-bufgen');
     expect(config).toBeDefined();
   });
+
+  it('does not lint or jest-test generated TypeScript', async () => {
+    await initBufgenGenerator(tree, options);
+    const pkg = JSON.parse(tree.read('bufgen/ts/package.json', 'utf-8') ?? '{}');
+    expect(pkg.scripts.lint).toBeUndefined();
+    expect(pkg.scripts.test).toBeUndefined();
+    expect(pkg.devDependencies.typescript).toBe('~6.0.3');
+    expect(tree.exists('bufgen/py/__init__.py')).toBe(false);
+  });
+
+  it('copies the root LICENSE into the published packages', async () => {
+    tree.write('LICENSE', 'Apache License');
+    await initBufgenGenerator(tree, { ...options, license: 'Apache-2.0' });
+    expect(tree.read('bufgen/ts/LICENSE', 'utf-8')).toBe('Apache License');
+    expect(tree.read('bufgen/py/LICENSE', 'utf-8')).toBe('Apache License');
+    const pyproject = tree.read('bufgen/py/pyproject.toml', 'utf-8');
+    expect(pyproject).toContain('license = "Apache-2.0"');
+    expect(pyproject).toContain('license-files = ["LICENSE"]');
+  });
+
+  it('omits license-files without a LICENSE and license for non-SPDX text', async () => {
+    await initBufgenGenerator(tree, { ...options, license: 'Refer to LICENSE file' });
+    const pyproject = tree.read('bufgen/py/pyproject.toml', 'utf-8');
+    expect(pyproject).not.toMatch(/^license/m);
+  });
 });

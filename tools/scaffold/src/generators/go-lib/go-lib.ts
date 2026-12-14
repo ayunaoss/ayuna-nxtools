@@ -1,7 +1,7 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addProjectConfiguration, formatFiles, generateFiles, names, type Tree } from '@nx/devkit';
-import { updateGoWork } from '../../utils.js';
+import { goDocSummary, goPackageName, updateGoWork } from '../../utils.js';
 import type { GoLibGeneratorSchema } from './schema.js';
 
 const generatorDirectory = dirname(fileURLToPath(import.meta.url));
@@ -10,6 +10,10 @@ export async function goLibGenerator(tree: Tree, options: GoLibGeneratorSchema) 
   const resolvedNames = names(options.name);
   const resolvedNs = names(options.repoNamespace);
   const projectRoot = `libs/go/${resolvedNames.fileName}`;
+
+  // A Go package clause needs an identifier: `core-lib` becomes package `corelib`.
+  const packageName = goPackageName(resolvedNames.fileName);
+  const summary = options.summary ?? 'My sample Go library';
 
   // Construct the module path for the Go library
   const prefix = options.modulePrefix ?? 'github.com/org/project';
@@ -49,7 +53,9 @@ export async function goLibGenerator(tree: Tree, options: GoLibGeneratorSchema) 
     repoNamespaceClass: resolvedNs.className,
     name: resolvedNames.fileName,
     nameClass: resolvedNames.className,
-    summary: options.summary ?? 'My sample Go library',
+    packageName,
+    summary,
+    docSummary: goDocSummary(summary),
     modulePrefix: prefix,
     modulePath,
     tmpl: '',

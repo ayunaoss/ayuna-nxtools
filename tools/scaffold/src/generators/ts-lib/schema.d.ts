@@ -3,5 +3,6 @@ export interface TsLibGeneratorSchema {
   name: string;
   authorName: string;
   authorEmail: string;
+  license?: string;
   summary?: string;
 }

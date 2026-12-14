@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Tree } from '@nx/devkit';
+import type { TargetConfiguration, Tree } from '@nx/devkit';
 import { dump, load } from 'js-toml';
 import { parseDocument, YAMLSeq } from 'yaml';
 
@@ -374,6 +374,87 @@ export function updatePnpmWorkspace(tree: Tree, projectRoot: string) {
   addPnpmPackageEntry(doc, packages, projectRoot);
 
   tree.write(workspacePath, doc.toString());
+}
+
+// ===== Go helpers =====
+
+/**
+ * A valid Go package identifier from a project file name: lowercase, with everything but
+ * letters and digits removed (`core-lib` -> `corelib`), prefixed when it starts with a digit.
+ */
+export function goPackageName(name: string): string {
+  const id = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!id) throw new Error(`Cannot derive a Go package name from '${name}'.`);
+  return /^[0-9]/.test(id) ? `pkg${id}` : id;
+}
+
+/** A summary as one doc-comment sentence (without its trailing period). */
+export function goDocSummary(summary: string): string {
+  return summary.replace(/\s+/g, ' ').trim().replace(/\.+$/, '');
+}
+
+// ===== Python project targets =====
+
+/**
+ * Nx targets for a uv workspace member. All projects share the workspace root venv, so
+ * `build` syncs with `--inexact`: it installs and updates this project's dependencies but
+ * never uninstalls packages it does not know about, which an exact sync would do to the
+ * dependencies of sibling projects (and does, when `run-many` builds them in parallel).
+ * `uv run` is inexact by default.
+ */
+export function pythonProjectTargets(projectRoot: string): Record<string, TargetConfiguration> {
+  const command = (cmd: string): TargetConfiguration => ({
+    executor: 'nx:run-commands',
+    options: { command: cmd, cwd: projectRoot },
+  });
+
+  return {
+    build: command('uv sync --active --all-groups --inexact'),
+    lint: command('uv run --active ruff check .'),
+    typecheck: command('uv run --active pyright'),
+    test: command('uv run --active --group test pytest'),
+  };
+}
+
+// ===== License helpers =====
+
+export const DEFAULT_LICENSE = 'MIT';
+
+// Loose check for an SPDX license expression, e.g. `MIT`, `Apache-2.0`, `MIT OR Apache-2.0`.
+const SPDX_EXPRESSION = /^\(?[A-Za-z0-9.+-]+\)?(\s+(AND|OR|WITH)\s+\(?[A-Za-z0-9.+-]+\)?)*$/;
+
+export function isSpdxExpression(license: string): boolean {
+  return SPDX_EXPRESSION.test(license.trim());
+}
+
+/**
+ * Copies the monorepo root `LICENSE` file into the project, so that manifests referring
+ * to `LICENSE` (npm `files`, Python `license-files`) ship it. Returns whether the project
+ * has a LICENSE file afterwards.
+ */
+export function copyRootLicense(tree: Tree, projectRoot: string): boolean {
+  const target = `${projectRoot}/LICENSE`;
+  if (tree.exists(target)) return true;
+
+  const content = tree.read('LICENSE');
+  if (!content) return false;
+
+  tree.write(target, content);
+  return true;
+}
+
+/**
+ * The PEP 639 license lines for a pyproject.toml `[project]` table: `license` only for an
+ * SPDX expression (build backends reject anything else), `license-files` only when the
+ * project has a LICENSE file.
+ */
+export function pyProjectLicenseLines(license: string, hasLicenseFile: boolean): string {
+  const lines: string[] = [];
+
+  if (isSpdxExpression(license)) lines.push(`license = "${license.trim()}"`);
+  if (hasLicenseFile) lines.push('license-files = ["LICENSE"]');
+
+  return lines.join('\n');
 }
 
 // ===== Workspace purge operations =====

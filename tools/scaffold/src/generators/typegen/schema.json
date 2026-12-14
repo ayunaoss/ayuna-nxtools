@@ -32,6 +32,11 @@
       },
       "x-prompt": "What is the author's email?"
     },
+    "license": {
+      "type": "string",
+      "description": "The SPDX license identifier for the project, e.g. MIT or Apache-2.0.",
+      "default": "MIT"
+    },
     "goModPrefix": {
       "type": "string",
       "description": "The module prefix for the Go library",

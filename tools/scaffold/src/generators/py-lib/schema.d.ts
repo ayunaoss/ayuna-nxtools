@@ -3,5 +3,6 @@ export interface PyLibGeneratorSchema {
   name: string;
   authorName: string;
   authorEmail: string;
+  license?: string;
   summary?: string;
 }

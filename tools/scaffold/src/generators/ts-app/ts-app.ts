@@ -1,7 +1,7 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addProjectConfiguration, formatFiles, generateFiles, names, type Tree } from '@nx/devkit';
-import { updatePnpmWorkspace } from '../../utils.js';
+import { DEFAULT_LICENSE, updatePnpmWorkspace } from '../../utils.js';
 import type { TsAppGeneratorSchema } from './schema.js';
 
 const generatorDirectory = dirname(fileURLToPath(import.meta.url));
@@ -51,6 +51,7 @@ export async function tsAppGenerator(tree: Tree, options: TsAppGeneratorSchema) 
     repoNamespaceClass: resolvedNs.className,
     authorName: options.authorName,
     authorEmail: options.authorEmail,
+    license: options.license ?? DEFAULT_LICENSE,
     summary: options.summary ?? 'My sample TypeScript application',
     tmpl: '',
   });

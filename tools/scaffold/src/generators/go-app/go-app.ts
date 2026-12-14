@@ -1,7 +1,7 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addProjectConfiguration, formatFiles, generateFiles, names, type Tree } from '@nx/devkit';
-import { updateGoWork } from '../../utils.js';
+import { goDocSummary, updateGoWork } from '../../utils.js';
 import type { GoAppGeneratorSchema } from './schema.js';
 
 const generatorDirectory = dirname(fileURLToPath(import.meta.url));
@@ -10,6 +10,8 @@ export async function goAppGenerator(tree: Tree, options: GoAppGeneratorSchema) 
   const resolvedNames = names(options.name);
   const resolvedNs = names(options.repoNamespace);
   const projectRoot = `apps/go/${resolvedNames.fileName}`;
+
+  const summary = options.summary ?? 'My sample Go application';
 
   // Construct the module path for the Go application
   const prefix = options.modulePrefix ?? 'github.com/org/project';
@@ -23,7 +25,7 @@ export async function goAppGenerator(tree: Tree, options: GoAppGeneratorSchema) 
       build: {
         executor: 'nx:run-commands',
         options: {
-          command: `go mod tidy && go build -v ./...`,
+          command: `go mod tidy && go build -v -o dist/ ./...`,
           cwd: projectRoot,
         },
       },
@@ -49,7 +51,8 @@ export async function goAppGenerator(tree: Tree, options: GoAppGeneratorSchema) 
     repoNamespaceClass: resolvedNs.className,
     name: resolvedNames.fileName,
     nameClass: resolvedNames.className,
-    summary: options.summary ?? 'My sample Go application',
+    summary,
+    docSummary: goDocSummary(summary),
     modulePrefix: prefix,
     modulePath,
     tmpl: '',

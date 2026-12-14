@@ -21,4 +21,15 @@ describe('typegen generator', () => {
     const config = readProjectConfiguration(tree, 'testns-typegen');
     expect(config).toBeDefined();
   });
+
+  it('uses the license option, defaulting to MIT', async () => {
+    await initTypegenGenerator(tree, options);
+    let pkg = JSON.parse(tree.read('typegen/package.json', 'utf-8') ?? '{}');
+    expect(pkg.license).toBe('MIT');
+
+    tree = createTreeWithEmptyWorkspace();
+    await initTypegenGenerator(tree, { ...options, license: 'Apache-2.0' });
+    pkg = JSON.parse(tree.read('typegen/package.json', 'utf-8') ?? '{}');
+    expect(pkg.license).toBe('Apache-2.0');
+  });
 });

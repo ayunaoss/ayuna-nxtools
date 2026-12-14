@@ -1,0 +1,7 @@
+import { <%= namePropertyName %>Version } from './index.js';
+
+describe('<%= projectName %>', () => {
+  it('exports its version', () => {
+    expect(<%= namePropertyName %>Version).toBe('0.1.0');
+  });
+});

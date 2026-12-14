@@ -1,0 +1,7 @@
+import { main } from './index.js';
+
+describe('<%= projectName %>', () => {
+  it('runs main', () => {
+    expect(() => main()).not.toThrow();
+  });
+});

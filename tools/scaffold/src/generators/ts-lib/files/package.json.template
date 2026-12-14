@@ -5,6 +5,17 @@
   "version": "0.1.0",
   "description": "<%= summary %>",
   "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
     "./index.js": {
       "import": {
         "types": "./dist/esm/index.d.ts",
@@ -26,7 +37,7 @@
     "format": "biome format --write src",
     "test": "jest",
     "build:esm": "tsc -p tsconfig.esm.json",
-    "build:cjs": "tsc -p tsconfig.cjs.json",
+    "build:cjs": "tsc -p tsconfig.cjs.json && node -e \"require('node:fs').writeFileSync('dist/cjs/package.json', JSON.stringify({ type: 'commonjs' }))\"",
     "build": "pnpm run clean && pnpm run build:esm && pnpm run build:cjs",
     "prepublishOnly": "pnpm run build"
   },
@@ -35,7 +46,7 @@
     "name": "<%= authorName %>",
     "email": "<%= authorEmail %>"
   },
-  "license": "MIT",
+  "license": "<%= license %>",
   "engines": {
     "node": ">=24.0.0"
   },
@@ -49,7 +60,7 @@
     "rimraf": "^6.1.3",
     "@swc/core": "^1.16.13",
     "@swc/jest": "0.2.39",
-    "typescript": "^5.9.3"
+    "typescript": "~6.0.3"
   },
   "dependencies": {
     "zod": "^4.6.5"

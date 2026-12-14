@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import { addProjectConfiguration, formatFiles, generateFiles, names, type Tree } from '@nx/devkit';
 
-import { updatePnpmWorkspace } from '../../utils.js';
+import { DEFAULT_LICENSE, updatePnpmWorkspace } from '../../utils.js';
 import type { InitTypegenGeneratorSchema } from './schema.js';
 
 const generatorDirectory = dirname(fileURLToPath(import.meta.url));
@@ -35,6 +35,7 @@ export async function initTypegenGenerator(tree: Tree, options: InitTypegenGener
     repoNamespaceClass: resolvedNs.className,
     authorName: options.authorName,
     authorEmail: options.authorEmail,
+    license: options.license ?? DEFAULT_LICENSE,
     tmpl: '',
   });
 
