@@ -8,6 +8,8 @@
 - **scaffold:** author names, emails and summaries are written verbatim (no HTML escaping such as `&amp;`) and escaped for each file's syntax
 - **scaffold:** `package.json` gets the canonical SPDX license (`mit` -> `MIT`); deprecated SPDX identifiers are accepted; a license that cannot go into `pyproject.toml` prints a warning
 - **scaffold:** Go projects are named by their folder name
+- **scaffold:** bufgen's TypeScript package emits JavaScript, not only declarations, so apps can use it at runtime
+- **scaffold:** py-lib packages ship a `py.typed` marker, so type checkers read their types
 
 ### ❤️ Thank You
 

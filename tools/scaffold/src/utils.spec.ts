@@ -2,9 +2,11 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
+import { load } from 'js-toml';
 import {
   canonicalSpdxExpression,
   copyRootLicense,
+  dumpToml,
   goDocSummary,
   goPackageName,
   isSpdxExpression,
@@ -113,6 +115,30 @@ describe('license helpers', () => {
   it('reports no LICENSE without a root LICENSE', () => {
     const tree = createTreeWithEmptyWorkspace();
     expect(copyRootLicense(tree, 'libs/py/a', 'MIT')).toBe(false);
+  });
+});
+
+describe('dumpToml', () => {
+  it('writes long arrays one item per line and keeps short ones inline', () => {
+    const data = {
+      tool: {
+        uv: {
+          environments: [
+            "sys_platform == 'darwin' and platform_machine == 'arm64'",
+            "sys_platform == 'linux' and platform_machine == 'x86_64'",
+          ],
+          sources: { 'a, b': { workspace: true } },
+          workspace: { members: ['libs/py/a'] },
+        },
+      },
+    };
+    const toml = dumpToml(data);
+    expect(toml).toContain(
+      `environments = [\n    "sys_platform == 'darwin' and platform_machine == 'arm64'",\n` +
+        `    "sys_platform == 'linux' and platform_machine == 'x86_64'",\n]`,
+    );
+    expect(toml).toContain('members = ["libs/py/a"]');
+    expect(load(toml)).toEqual(data);
   });
 });
 

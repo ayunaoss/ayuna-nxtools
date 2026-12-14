@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { logger, type TargetConfiguration, type Tree } from '@nx/devkit';
-import { dump, load } from 'js-toml';
+import { dump as jsTomlDump, load } from 'js-toml';
 import { parseDocument, YAMLSeq } from 'yaml';
 
 // ===== Constants =====
@@ -142,7 +142,7 @@ function readPyUvWorkspace(root: string): PyUvWorkspaceData | null {
 }
 
 function writePyProjectToml(root: string, parsed: Record<string, unknown>): void {
-  writeFileSync(join(root, 'pyproject.toml'), dump(parsed));
+  writeFileSync(join(root, 'pyproject.toml'), dumpToml(parsed));
 }
 
 function readPyProjectName(projectAbsPath: string): string | null {
@@ -346,7 +346,7 @@ export function updateRootPyProjectToml(tree: Tree, projectRoot: string, project
 
   const data = getPyUvWorkspaceData(parsed);
   if (!data) {
-    tree.write(tomlPath, dump(parsed));
+    tree.write(tomlPath, dumpToml(parsed));
     console.warn(
       `'[tool.uv.workspace]' not found in ${tomlPath}. You need to manage workspace manually.`,
     );
@@ -357,7 +357,7 @@ export function updateRootPyProjectToml(tree: Tree, projectRoot: string, project
   if (!members.includes(projectRoot)) members.push(projectRoot);
   if (!(projectName in sources)) sources[projectName] = { workspace: true };
 
-  tree.write(tomlPath, dump(parsed));
+  tree.write(tomlPath, dumpToml(parsed));
 }
 
 export function updatePnpmWorkspace(tree: Tree, projectRoot: string) {
@@ -595,6 +595,61 @@ export function pyProjectLicenseLines(license: string, hasLicenseFile: boolean):
   if (hasLicenseFile) lines.push('license-files = ["LICENSE"]');
 
   return lines.map((line) => `${line}\n`).join('');
+}
+
+// ===== TOML output =====
+
+/** Splits the items of a TOML inline array body at top-level commas. */
+function tomlArrayItems(body: string): string[] | null {
+  const items: string[] = [];
+  let depth = 0;
+  let quote = '';
+  let start = 0;
+
+  for (let i = 0; i < body.length; i++) {
+    const char = body[i];
+    if (quote) {
+      if (char === '\\' && quote === '"') i++;
+      else if (char === quote) quote = '';
+    } else if (char === '"' || char === "'") quote = char;
+    else if (char === '[' || char === '{') depth++;
+    else if (char === ']' || char === '}') depth--;
+    else if (char === ',' && depth === 0) {
+      items.push(body.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+
+  if (quote || depth !== 0) return null;
+  const last = body.slice(start).trim();
+  if (last) items.push(last);
+  return items;
+}
+
+/**
+ * Serialises TOML like js-toml, but writes an array that would not fit on one line
+ * (88 characters, as ruff formats) with one item per line and a trailing comma, the way
+ * pyproject.toml files are usually written, so that updating a workspace file does not
+ * reformat it.
+ */
+export function dumpToml(data: Record<string, unknown>): string {
+  return jsTomlDump(data)
+    .split('\n')
+    .map((line) => {
+      const match = /^(\s*)([^=\s][^=]*?) = \[(.*)\]$/.exec(line);
+      if (!match || line.length <= 88) return line;
+
+      const [, indent, key, body] = match;
+      const items = tomlArrayItems(body);
+      if (!items || items.length === 0) return line;
+
+      return [
+        `${indent}${key} = [`,
+        ...items.map((item) => `${indent}    ${item},`),
+        `${indent}]`,
+      ].join('\n');
+    })
+    .join('\n');
 }
 
 // ===== Template text helpers =====

@@ -8,6 +8,7 @@
     "verbatimModuleSyntax": false,
     "noUncheckedIndexedAccess": false,
     "declaration": true,
+    "emitDeclarationOnly": false,
     "declarationMap": true,
     "sourceMap": true,
     "composite": true,

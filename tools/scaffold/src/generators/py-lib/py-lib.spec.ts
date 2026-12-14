@@ -91,4 +91,8 @@ describe('py-lib generator', () => {
     );
     expect(init).toContain(`"""Fish & \\"chips\\" <x>"""`);
   });
+  it('marks the package as typed', async () => {
+    await pyLibGenerator(tree, options);
+    expect(tree.exists('libs/py/test-namespace-test/src/test_namespace_test/py.typed')).toBe(true);
+  });
 });

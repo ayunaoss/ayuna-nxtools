@@ -53,4 +53,9 @@ describe('bufgen generator', () => {
     const config = readProjectConfiguration(tree, 'testns-bufgen');
     expect(config.targets?.pysync.options.command).toBe('uv sync --active --all-groups --inexact');
   });
+  it('emits JavaScript for the TypeScript package, not only declarations', async () => {
+    await initBufgenGenerator(tree, options);
+    const tsconfig = JSON.parse(tree.read('bufgen/ts/tsconfig.json', 'utf-8') ?? '{}');
+    expect(tsconfig.compilerOptions.emitDeclarationOnly).toBe(false);
+  });
 });
