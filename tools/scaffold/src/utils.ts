@@ -379,10 +379,13 @@ export function updatePnpmWorkspace(tree: Tree, projectRoot: string) {
 // ===== Go helpers =====
 
 /**
- * A valid Go package identifier from a project file name: lowercase, with everything but
+ * A valid Go package identifier from a project file name. A name that already is one is
+ * kept as is (as earlier versions wrote it); otherwise it is lowercased with everything but
  * letters and digits removed (`core-lib` -> `corelib`), prefixed when it starts with a digit.
  */
 export function goPackageName(name: string): string {
+  if (/^[a-z_][a-z0-9_]*$/.test(name)) return name;
+
   const id = name.toLowerCase().replace(/[^a-z0-9]/g, '');
   if (!id) throw new Error(`Cannot derive a Go package name from '${name}'.`);
   return /^[0-9]/.test(id) ? `pkg${id}` : id;
