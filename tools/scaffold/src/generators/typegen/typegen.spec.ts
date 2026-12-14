@@ -54,4 +54,20 @@ describe('typegen generator', () => {
     expect(spec).toContain("jest.mock('orval'");
     expect(spec).toContain('config.testns');
   });
+
+  it('writes a Makefile that scaffolds with this plugin and formats generated code', async () => {
+    await initTypegenGenerator(tree, { ...options, license: 'Apache-2.0' });
+    const makefile = tree.read('typegen/Makefile', 'utf-8') ?? '';
+    for (const generator of ['ts-lib', 'py-lib', 'go-lib']) {
+      expect(makefile).toContain(`pnpm nx g @ayunaio/scaffold:${generator}`);
+    }
+    expect(makefile).not.toContain('@testns/scaffold');
+    expect(makefile.match(/--license "Apache-2.0"/g)).toHaveLength(2);
+    expect(makefile).toContain('exec biome check --write src');
+    expect(makefile).toContain('ruff check --fix . && uv run --active ruff format .');
+    expect(makefile).toContain('gofmt -w $(GO_TYPES)');
+    expect(makefile).toMatch(/^OAPI_CODEGEN_VERSION = v\d+\.\d+\.\d+$/m);
+    expect(makefile).not.toContain('@latest');
+    expect(makefile).toMatch(/^\t/m);
+  });
 });
