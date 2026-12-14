@@ -1,3 +1,14 @@
+## 0.2.2 (2026-12-14)
+
+### 🚀 Features
+
+- **scaffold:** type-check Python projects with ty instead of pyright ([c2a8186](https://github.com/ayunaoss/ayuna-nxtools/commit/c2a8186))
+
+### ❤️ Thank You
+
+- Ayuna OSS
+- Claude Opus 5.5
+
 ## 0.2.1 (2026-12-14)
 
 ### 🩹 Fixes
