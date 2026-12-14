@@ -2,14 +2,11 @@
 
 ### 🩹 Fixes
 
-- **scaffold:** make the typegen Makefile work in consumer workspaces ([af389ee](https://github.com/ayunaoss/ayuna-nxtools/commit/af389ee))
-- **scaffold:** typegen Makefile: pass `--license` to the libraries it scaffolds, format generated code, pin `oapi-codegen` and `datamodel-code-generator`, use the installed `tsp` and `orval`, export the models from the TypeScript library, remove stale models, and keep the steps in order under `make -j`
-- **scaffold:** typegen supports kebab-case namespaces and rejects ones starting with a digit; its `package.json` uses the author options
-- **scaffold:** author names, emails and summaries are written verbatim (no HTML escaping such as `&amp;`) and escaped for each file's syntax
-- **scaffold:** `package.json` gets the canonical SPDX license (`mit` -> `MIT`); deprecated SPDX identifiers are accepted; a license that cannot go into `pyproject.toml` prints a warning
-- **scaffold:** Go projects are named by their folder name
-- **scaffold:** bufgen's TypeScript package emits JavaScript, not only declarations, so apps can use it at runtime
-- **scaffold:** py-lib packages ship a `py.typed` marker, so type checkers read their types
+- **scaffold:** make the typegen Makefile work in consumer workspaces: scaffold with `@ayunaio/scaffold`, pass `--license` to the libraries it creates, format generated code, pin `oapi-codegen` ([af389ee](https://github.com/ayunaoss/ayuna-nxtools/commit/af389ee))
+- **scaffold:** typegen: pin `datamodel-code-generator`, use the installed `tsp` and `orval`, export the models and zod schemas from the TypeScript library, remove stale models, keep the steps in order under `make -j`; support kebab-case namespaces; use the author options in `package.json` ([8e76ce6](https://github.com/ayunaoss/ayuna-nxtools/commit/8e76ce6))
+- **scaffold:** write author names, emails and summaries verbatim (no HTML escaping such as `&amp;`), escaped for each file's syntax; write the canonical SPDX license to `package.json` (`mit` -> `MIT`), accept deprecated SPDX identifiers, warn when a license cannot go into `pyproject.toml`; name new Go projects by their folder name (`--name CoreLib` gives project `core-lib`; existing projects keep their names) ([8e76ce6](https://github.com/ayunaoss/ayuna-nxtools/commit/8e76ce6))
+- **scaffold:** bufgen's TypeScript package emits JavaScript, not only declarations, so apps can use it at runtime; py-lib packages ship a `py.typed` marker; `pyproject.toml` updates keep long arrays one item per line ([0e253ce](https://github.com/ayunaoss/ayuna-nxtools/commit/0e253ce))
+- **scaffold:** write user text on one line with control characters folded into spaces; reject invalid Go module path prefixes and typegen namespaces such as `1ns` or `ns-`; each typegen `generate-*` target works on its own ([0448823](https://github.com/ayunaoss/ayuna-nxtools/commit/0448823))
 
 ### ❤️ Thank You
 
