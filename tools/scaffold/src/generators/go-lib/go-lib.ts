@@ -1,7 +1,13 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addProjectConfiguration, formatFiles, generateFiles, names, type Tree } from '@nx/devkit';
-import { goDocSummary, goPackageName, textHelpers, updateGoWork } from '../../utils.js';
+import {
+  assertGoModulePrefix,
+  goDocSummary,
+  goPackageName,
+  textHelpers,
+  updateGoWork,
+} from '../../utils.js';
 import type { GoLibGeneratorSchema } from './schema.js';
 
 const generatorDirectory = dirname(fileURLToPath(import.meta.url));
@@ -16,7 +22,7 @@ export async function goLibGenerator(tree: Tree, options: GoLibGeneratorSchema) 
   const summary = options.summary ?? 'My sample Go library';
 
   // Construct the module path for the Go library
-  const prefix = options.modulePrefix ?? 'github.com/org/project';
+  const prefix = assertGoModulePrefix(options.modulePrefix ?? 'github.com/org/project');
   const modulePath = `${prefix}/${projectRoot}`;
 
   addProjectConfiguration(tree, resolvedNames.fileName, {

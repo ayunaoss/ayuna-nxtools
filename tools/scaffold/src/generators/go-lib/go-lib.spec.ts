@@ -43,4 +43,9 @@ describe('go-lib generator', () => {
     const source = tree.read('libs/go/test/test.go', 'utf-8');
     expect(source).toMatch(/^\/\/ Package test is the test library\.\npackage test\n/);
   });
+
+  it('names the project after its folder', async () => {
+    await goLibGenerator(tree, { ...options, name: 'CoreLib' });
+    expect(readProjectConfiguration(tree, 'core-lib').root).toBe('libs/go/core-lib');
+  });
 });

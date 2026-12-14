@@ -1,7 +1,7 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addProjectConfiguration, formatFiles, generateFiles, names, type Tree } from '@nx/devkit';
-import { goDocSummary, textHelpers, updateGoWork } from '../../utils.js';
+import { assertGoModulePrefix, goDocSummary, textHelpers, updateGoWork } from '../../utils.js';
 import type { GoAppGeneratorSchema } from './schema.js';
 
 const generatorDirectory = dirname(fileURLToPath(import.meta.url));
@@ -14,7 +14,7 @@ export async function goAppGenerator(tree: Tree, options: GoAppGeneratorSchema) 
   const summary = options.summary ?? 'My sample Go application';
 
   // Construct the module path for the Go application
-  const prefix = options.modulePrefix ?? 'github.com/org/project';
+  const prefix = assertGoModulePrefix(options.modulePrefix ?? 'github.com/org/project');
   const modulePath = `${prefix}/${projectRoot}`;
 
   addProjectConfiguration(tree, resolvedNames.fileName, {

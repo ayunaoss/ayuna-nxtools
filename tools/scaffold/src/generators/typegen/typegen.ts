@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { addProjectConfiguration, formatFiles, generateFiles, names, type Tree } from '@nx/devkit';
 
 import {
+  assertGoModulePrefix,
   DEFAULT_LICENSE,
   packageJsonLicense,
   textHelpers,
@@ -18,7 +19,7 @@ export async function initTypegenGenerator(tree: Tree, options: InitTypegenGener
   const ns = resolvedNs.fileName;
 
   // The namespace also names the TypeSpec namespace and a Python package.
-  if (!/^[a-z][a-z0-9-]*$/.test(ns)) {
+  if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(ns)) {
     throw new Error(
       `typegen needs a repository namespace of lowercase letters, digits and hyphens that ` +
         `starts with a letter, not '${options.repoNamespace}'.`,
@@ -27,7 +28,7 @@ export async function initTypegenGenerator(tree: Tree, options: InitTypegenGener
 
   // orval's config key and its access in the spec: quoted only when not an identifier.
   const isIdentifier = /^[a-z][a-z0-9]*$/.test(ns);
-  const goModPrefix = options.goModPrefix ?? 'github.com/org/project';
+  const goModPrefix = assertGoModulePrefix(options.goModPrefix ?? 'github.com/org/project');
   const goModulePath = `${goModPrefix}/libs/go/gotypes`;
 
   addProjectConfiguration(tree, `${ns}-typegen`, {

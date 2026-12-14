@@ -460,6 +460,16 @@ export function pythonProjectTargets(projectRoot: string): Record<string, Target
 
 export const DEFAULT_LICENSE = 'MIT';
 
+/** Throws unless `prefix` can start a Go module path (e.g. `github.com/acme/platform`). */
+export function assertGoModulePrefix(prefix: string): string {
+  if (!/^[a-z0-9][a-z0-9.-]*(\/[A-Za-z0-9._~-]+)*$/.test(prefix)) {
+    throw new Error(
+      `'${prefix}' is not a Go module path prefix (for example github.com/acme/platform).`,
+    );
+  }
+  return prefix;
+}
+
 const _require = createRequire(import.meta.url);
 const byLowerCase = (ids: string[]) => new Map(ids.map((id) => [id.toLowerCase(), id]));
 // Deprecated identifiers (e.g. `GPL-2.0`) are still valid SPDX and accepted by npm and PEP 639.
@@ -629,8 +639,9 @@ function tomlArrayItems(body: string): string[] | null {
 /**
  * Serialises TOML like js-toml, but writes an array that would not fit on one line
  * (88 characters, as ruff formats) with one item per line and a trailing comma, the way
- * pyproject.toml files are usually written, so that updating a workspace file does not
- * reformat it.
+ * pyproject.toml files are usually written. A file written in this layout stays unchanged
+ * apart from the workspace entries; comments, inline tables and dotted keys are not
+ * preserved (js-toml parses them away).
  */
 export function dumpToml(data: Record<string, unknown>): string {
   return jsTomlDump(data)
@@ -659,17 +670,30 @@ export function dumpToml(data: Record<string, unknown>): string {
  * templates with EJS, whose `<%= %>` HTML-escapes (`O'Brien` -> `O&#39;Brien`), so templates
  * print user text with `<%- %>` through the escaper for the file's syntax.
  */
+/**
+ * User text as one line: every run of whitespace and control characters becomes one space.
+ * Names, emails and summaries are single-line metadata (Python's Summary must be), and with
+ * no control characters left, each escaper below only has quotes, backslashes and `$` to
+ * handle.
+ */
+function oneLine(text: string): string {
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are the target.
+  return text.replace(/[\s\u0000-\u001f\u007f]+/g, ' ').trim();
+}
+
 export const textHelpers = {
   /** Contents of a double-quoted JSON or TOML basic string. */
-  quoted: (text: string): string => JSON.stringify(text).slice(1, -1),
+  quoted: (text: string): string => JSON.stringify(oneLine(text)).slice(1, -1),
   /** Contents of a double-quoted TypeSpec string, where `${` starts an interpolation. */
-  typespec: (text: string): string => JSON.stringify(text).slice(1, -1).replace(/\$\{/g, '\\${'),
+  typespec: (text: string): string =>
+    JSON.stringify(oneLine(text)).slice(1, -1).replace(/\$\{/g, '\\${'),
   /** A single-quoted shell word inside a Makefile recipe (`$` doubled for make). */
-  shell: (text: string): string => `'${text.replace(/'/g, `'\\''`)}'`.replace(/\$/g, '$$$$'),
+  shell: (text: string): string =>
+    `'${oneLine(text).replace(/'/g, `'\\''`)}'`.replace(/\$/g, '$$$$'),
   /** Contents of a Python triple-quoted docstring. */
-  docstring: (text: string): string => text.replace(/\\/g, '\\\\').replace(/"/g, '\\"'),
-  /** One line of Markdown or comment text. */
-  line: (text: string): string => text.replace(/\s+/g, ' ').trim(),
+  docstring: (text: string): string => oneLine(text).replace(/\\/g, '\\\\').replace(/"/g, '\\"'),
+  /** One line of Markdown or comment text (not Markdown-escaped). */
+  line: oneLine,
 };
 
 // ===== Workspace purge operations =====

@@ -2,6 +2,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addProjectConfiguration, formatFiles, generateFiles, names, type Tree } from '@nx/devkit';
 import {
+  assertGoModulePrefix,
   copyRootLicense,
   packageJsonLicense,
   pyProjectLicenseLines,
@@ -16,7 +17,7 @@ const generatorDirectory = dirname(fileURLToPath(import.meta.url));
 
 export async function initBufgenGenerator(tree: Tree, options: InitBufgenGeneratorSchema) {
   const resolvedNs = names(options.repoNamespace);
-  const goModPrefix = options.goModPrefix ?? 'github.com/org/project';
+  const goModPrefix = assertGoModulePrefix(options.goModPrefix ?? 'github.com/org/project');
   const goModulePath = `${goModPrefix}/bufgen/go`;
 
   addProjectConfiguration(tree, `${resolvedNs.fileName}-bufgen`, {

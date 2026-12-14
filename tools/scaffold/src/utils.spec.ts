@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
 import { load } from 'js-toml';
 import {
+  assertGoModulePrefix,
   canonicalSpdxExpression,
   copyRootLicense,
   dumpToml,
@@ -156,6 +157,19 @@ describe('textHelpers', () => {
 
   it('quotes one shell word for a Makefile recipe', () => {
     expect(textHelpers.shell(`O'Brien $HOME`)).toBe(`'O'\\''Brien $$HOME'`);
+  });
+
+  it('folds newlines and control characters into spaces for every context', () => {
+    expect(textHelpers.shell('Ann\nBee\\')).toBe("'Ann Bee\\'");
+    expect(textHelpers.typespec('A\u0001B\bC')).toBe('A B C');
+    expect(textHelpers.quoted('a\u007fb\r\nc')).toBe('a b c');
+  });
+
+  it('validates Go module path prefixes', () => {
+    expect(assertGoModulePrefix('github.com/acme/platform')).toBe('github.com/acme/platform');
+    for (const prefix of ['', 'github.com/acme platform', 'Github.com/x', 'a/../b"', 'x\ny']) {
+      expect(() => assertGoModulePrefix(prefix)).toThrow('Go module path prefix');
+    }
   });
 
   it('escapes Python docstrings and folds lines', () => {
