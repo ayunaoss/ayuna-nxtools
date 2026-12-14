@@ -1,3 +1,26 @@
+## 0.2.0 (2026-12-14)
+
+### 🚀 Features
+
+- **scaffold:** new `projects-sync` executor: registers missing projects in go.work, pyproject.toml and pnpm-workspace.yaml without installing or building
+- **scaffold:** `--license` option (SPDX, default `MIT`) for `ts-lib`, `ts-app`, `typegen`, `py-lib` and `py-app`; the root `LICENSE` is copied into published projects whose license matches the root `package.json`
+- **scaffold:** `workspace-sync` and `workspace-purge` prepare bufgen code generation (`buf dep update` when `buf.lock` is missing, `buf generate`, `go mod tidy`)
+- **scaffold:** Python projects get `lint`, `typecheck` and `test` targets; TypeScript, typegen and Python projects ship a sample test
+
+### 🩹 Fixes
+
+- **scaffold:** make generated projects pass lint, test, build and typecheck ([620bda0](https://github.com/ayunaoss/ayuna-nxtools/commit/620bda0))
+- **scaffold:** make generated typegen pass typecheck and test ([32101f6](https://github.com/ayunaoss/ayuna-nxtools/commit/32101f6))
+- **scaffold:** keep Go package names that are already valid identifiers ([f712122](https://github.com/ayunaoss/ayuna-nxtools/commit/f712122))
+- **scaffold:** address review findings ([24bf81f](https://github.com/ayunaoss/ayuna-nxtools/commit/24bf81f))
+- **scaffold:** make workspace-sync prepare bufgen code generation ([326ea22](https://github.com/ayunaoss/ayuna-nxtools/commit/326ea22))
+- **scaffold:** make the workspace-sync bufgen step safe to fail ([d4d4d56](https://github.com/ayunaoss/ayuna-nxtools/commit/d4d4d56))
+
+### ❤️ Thank You
+
+- Ayuna OSS
+- Claude Opus 5.5
+
 ## 0.1.9 (2026-10-04)
 
 ### 🚀 Features
