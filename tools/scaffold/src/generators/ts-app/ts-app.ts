@@ -20,6 +20,7 @@ export async function tsAppGenerator(tree: Tree, options: TsAppGeneratorSchema) 
     targets: {
       build: {
         executor: 'nx:run-commands',
+        dependsOn: ['^build'],
         options: {
           command: `pnpm run build`,
           cwd: projectRoot,
@@ -34,10 +35,16 @@ export async function tsAppGenerator(tree: Tree, options: TsAppGeneratorSchema) 
       },
       test: {
         executor: 'nx:run-commands',
+        dependsOn: ['^build'],
         options: {
           command: `pnpm run test`,
           cwd: projectRoot,
         },
+      },
+      // Merged into the typecheck target inferred by @nx/js/typescript: workspace packages
+      // resolve to their built `dist`, so build them first.
+      typecheck: {
+        dependsOn: ['^typecheck', '^build'],
       },
     },
   });

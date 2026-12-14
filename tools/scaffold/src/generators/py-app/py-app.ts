@@ -26,7 +26,8 @@ export async function pyAppGenerator(tree: Tree, options: PyAppGeneratorSchema) 
     targets: pythonProjectTargets(projectRoot),
   });
 
-  const hasLicenseFile = copyRootLicense(tree, projectRoot);
+  const license = options.license ?? DEFAULT_LICENSE;
+  const hasLicenseFile = copyRootLicense(tree, projectRoot, license);
 
   generateFiles(tree, join(generatorDirectory, 'files'), projectRoot, {
     name: resolvedNames.fileName,
@@ -37,7 +38,7 @@ export async function pyAppGenerator(tree: Tree, options: PyAppGeneratorSchema) 
     repoNamespaceClass: resolvedNs.className,
     authorName: options.authorName,
     authorEmail: options.authorEmail,
-    licenseLines: pyProjectLicenseLines(options.license ?? DEFAULT_LICENSE, hasLicenseFile),
+    licenseLines: pyProjectLicenseLines(license, hasLicenseFile),
     summary: options.summary ?? 'My sample Python application',
     tmpl: '',
   });

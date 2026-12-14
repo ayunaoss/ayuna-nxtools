@@ -1,4 +1,12 @@
-import { goDocSummary, goPackageName, isSpdxExpression, pyProjectLicenseLines } from './utils.js';
+import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
+import {
+  canonicalSpdxExpression,
+  copyRootLicense,
+  goDocSummary,
+  goPackageName,
+  isSpdxExpression,
+  pyProjectLicenseLines,
+} from './utils.js';
 
 describe('goPackageName', () => {
   it('keeps names that already are Go identifiers', () => {
@@ -12,6 +20,11 @@ describe('goPackageName', () => {
     expect(goPackageName('2fa-lib')).toBe('pkg2falib');
     expect(() => goPackageName('---')).toThrow();
   });
+
+  it('avoids Go keywords', () => {
+    expect(goPackageName('type')).toBe('typepkg');
+    expect(goPackageName('go')).toBe('gopkg');
+  });
 });
 
 describe('goDocSummary', () => {
@@ -21,15 +34,66 @@ describe('goDocSummary', () => {
 });
 
 describe('license helpers', () => {
-  it('recognises SPDX expressions', () => {
-    expect(isSpdxExpression('MIT')).toBe(true);
-    expect(isSpdxExpression('Apache-2.0 OR MIT')).toBe(true);
-    expect(isSpdxExpression('Refer to LICENSE file')).toBe(false);
+  it('recognises SPDX expressions and canonicalises them', () => {
+    expect(canonicalSpdxExpression('MIT')).toBe('MIT');
+    expect(canonicalSpdxExpression('mit or apache-2.0')).toBe('MIT OR Apache-2.0');
+    expect(canonicalSpdxExpression('(MIT OR Apache-2.0) AND BSD-3-Clause')).toBe(
+      '(MIT OR Apache-2.0) AND BSD-3-Clause',
+    );
+    expect(canonicalSpdxExpression('GPL-2.0-or-later WITH Classpath-exception-2.0')).toBe(
+      'GPL-2.0-or-later WITH Classpath-exception-2.0',
+    );
+    expect(canonicalSpdxExpression('LicenseRef-Proprietary')).toBe('LicenseRef-Proprietary');
+  });
+
+  it('rejects anything that is not an SPDX expression', () => {
+    for (const license of [
+      'Refer to LICENSE file',
+      'Proprietary',
+      'UNLICENSED',
+      'Apache2',
+      'MIT OR',
+      '(MIT',
+      'MIT)',
+      'MIT WITH MIT',
+      '(MIT OR ISC) WITH Classpath-exception-2.0',
+      '',
+    ]) {
+      expect(isSpdxExpression(license)).toBe(false);
+    }
   });
 
   it('writes PEP 639 lines', () => {
-    expect(pyProjectLicenseLines('MIT', true)).toBe('license = "MIT"\nlicense-files = ["LICENSE"]');
-    expect(pyProjectLicenseLines('MIT', false)).toBe('license = "MIT"');
-    expect(pyProjectLicenseLines('Refer to LICENSE file', false)).toBe('');
+    expect(pyProjectLicenseLines('mit', true)).toBe(
+      'license = "MIT"\nlicense-files = ["LICENSE"]\n',
+    );
+    expect(pyProjectLicenseLines('MIT', false)).toBe('license = "MIT"\n');
+    expect(pyProjectLicenseLines('Proprietary', false)).toBe('');
+  });
+
+  it('copies the root LICENSE only for the root package license', () => {
+    const tree = createTreeWithEmptyWorkspace();
+    tree.write('LICENSE', 'MIT License');
+    tree.write('package.json', JSON.stringify({ name: 'root', license: 'MIT' }));
+
+    expect(copyRootLicense(tree, 'libs/ts/a', 'Apache-2.0')).toBe(false);
+    expect(tree.exists('libs/ts/a/LICENSE')).toBe(false);
+
+    expect(copyRootLicense(tree, 'libs/ts/b', 'mit')).toBe(true);
+    expect(tree.read('libs/ts/b/LICENSE', 'utf-8')).toBe('MIT License');
+  });
+
+  it('copies the root LICENSE when the root package declares no license', () => {
+    const tree = createTreeWithEmptyWorkspace();
+    tree.write('LICENSE', 'Some License');
+    tree.write('package.json', JSON.stringify({ name: 'root' }));
+
+    expect(copyRootLicense(tree, 'libs/py/a', 'Apache-2.0')).toBe(true);
+    expect(copyRootLicense(tree, 'libs/py/a', 'Apache-2.0')).toBe(true);
+  });
+
+  it('reports no LICENSE without a root LICENSE', () => {
+    const tree = createTreeWithEmptyWorkspace();
+    expect(copyRootLicense(tree, 'libs/py/a', 'MIT')).toBe(false);
   });
 });

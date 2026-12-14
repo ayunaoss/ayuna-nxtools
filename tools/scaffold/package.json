@@ -103,6 +103,8 @@
     "@bufbuild/buf": "^1.73.0",
     "@nx/devkit": "23.2.0",
     "js-toml": "^2.0.1",
+    "spdx-exceptions": "^2.5.0",
+    "spdx-license-ids": "^3.0.24",
     "tslib": "^2.3.0",
     "yaml": "^2.9.0"
   },

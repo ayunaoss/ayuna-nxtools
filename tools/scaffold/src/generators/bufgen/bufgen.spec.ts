@@ -47,4 +47,10 @@ describe('bufgen generator', () => {
     const pyproject = tree.read('bufgen/py/pyproject.toml', 'utf-8');
     expect(pyproject).not.toMatch(/^license/m);
   });
+
+  it('syncs bufgen/py without uninstalling sibling packages', async () => {
+    await initBufgenGenerator(tree, options);
+    const config = readProjectConfiguration(tree, 'testns-bufgen');
+    expect(config.targets?.pysync.options.command).toBe('uv sync --active --all-groups --inexact');
+  });
 });

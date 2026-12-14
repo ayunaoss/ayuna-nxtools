@@ -60,4 +60,12 @@ describe('ts-lib generator', () => {
     expect(pkg.license).toBe('MIT');
     expect(tree.exists('libs/ts/test-namespace-test/LICENSE')).toBe(false);
   });
+
+  it('builds workspace dependencies before build, test and typecheck', async () => {
+    await tsLibGenerator(tree, options);
+    const { targets } = readProjectConfiguration(tree, 'test-namespace-test');
+    expect(targets?.build.dependsOn).toEqual(['^build']);
+    expect(targets?.test.dependsOn).toEqual(['^build']);
+    expect(targets?.typecheck).toEqual({ dependsOn: ['^typecheck', '^build'] });
+  });
 });

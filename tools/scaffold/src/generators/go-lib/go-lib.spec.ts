@@ -37,4 +37,10 @@ describe('go-lib generator', () => {
     expect(tree.exists('libs/go/test/golangci.yml')).toBe(false);
     expect(tree.read('libs/go/test/.golangci.yml', 'utf-8')).toMatch(/^version: "2"\n/);
   });
+
+  it('leaves out the summary paragraph for an empty summary', async () => {
+    await goLibGenerator(tree, { ...options, summary: '' });
+    const source = tree.read('libs/go/test/test.go', 'utf-8');
+    expect(source).toMatch(/^\/\/ Package test is the test library\.\npackage test\n/);
+  });
 });

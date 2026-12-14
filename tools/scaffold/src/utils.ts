@@ -1,8 +1,9 @@
 import { execSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { TargetConfiguration, Tree } from '@nx/devkit';
+import { logger, type TargetConfiguration, type Tree } from '@nx/devkit';
 import { dump, load } from 'js-toml';
 import { parseDocument, YAMLSeq } from 'yaml';
 
@@ -241,7 +242,7 @@ export function codegenProto(protoDir: string): boolean {
 
   console.log('Running uv-sync for bufgen/py...');
   const pyDir = join(protoDir, 'py');
-  execSync('uv sync --active --all-groups', {
+  execSync('uv sync --active --all-groups --inexact', {
     cwd: pyDir,
     stdio: 'inherit',
   });
@@ -378,17 +379,51 @@ export function updatePnpmWorkspace(tree: Tree, projectRoot: string) {
 
 // ===== Go helpers =====
 
+const GO_KEYWORDS = new Set([
+  'break',
+  'case',
+  'chan',
+  'const',
+  'continue',
+  'default',
+  'defer',
+  'else',
+  'fallthrough',
+  'for',
+  'func',
+  'go',
+  'goto',
+  'if',
+  'import',
+  'interface',
+  'map',
+  'package',
+  'range',
+  'return',
+  'select',
+  'struct',
+  'switch',
+  'type',
+  'var',
+]);
+
 /**
  * A valid Go package identifier from a project file name. A name that already is one is
  * kept as is (as earlier versions wrote it); otherwise it is lowercased with everything but
  * letters and digits removed (`core-lib` -> `corelib`), prefixed when it starts with a digit.
+ * Go keywords get a `pkg` suffix.
  */
 export function goPackageName(name: string): string {
-  if (/^[a-z_][a-z0-9_]*$/.test(name)) return name;
+  let id = name;
 
-  const id = name.toLowerCase().replace(/[^a-z0-9]/g, '');
-  if (!id) throw new Error(`Cannot derive a Go package name from '${name}'.`);
-  return /^[0-9]/.test(id) ? `pkg${id}` : id;
+  if (!/^[a-z_][a-z0-9_]*$/.test(id)) {
+    id = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!id) throw new Error(`Cannot derive a Go package name from '${name}'.`);
+    if (/^[0-9]/.test(id)) id = `pkg${id}`;
+  }
+
+  // A Go keyword (e.g. `type`) is not a valid package name either.
+  return GO_KEYWORDS.has(id) ? `${id}pkg` : id;
 }
 
 /** A summary as one doc-comment sentence (without its trailing period). */
@@ -423,41 +458,123 @@ export function pythonProjectTargets(projectRoot: string): Record<string, Target
 
 export const DEFAULT_LICENSE = 'MIT';
 
-// Loose check for an SPDX license expression, e.g. `MIT`, `Apache-2.0`, `MIT OR Apache-2.0`.
-const SPDX_EXPRESSION = /^\(?[A-Za-z0-9.+-]+\)?(\s+(AND|OR|WITH)\s+\(?[A-Za-z0-9.+-]+\)?)*$/;
+const _require = createRequire(import.meta.url);
+const byLowerCase = (ids: string[]) => new Map(ids.map((id) => [id.toLowerCase(), id]));
+const SPDX_LICENSES = byLowerCase(_require('spdx-license-ids/index.json') as string[]);
+const SPDX_EXCEPTIONS = byLowerCase(_require('spdx-exceptions/index.json') as string[]);
+const LICENSE_REF = /^(DocumentRef-[A-Za-z0-9.-]+:)?LicenseRef-[A-Za-z0-9.-]+$/;
+
+function canonicalSpdxLicense(token: string): string | null {
+  if (LICENSE_REF.test(token)) return token;
+
+  const plus = token.endsWith('+');
+  const id = SPDX_LICENSES.get((plus ? token.slice(0, -1) : token).toLowerCase());
+  return id ? `${id}${plus ? '+' : ''}` : null;
+}
+
+/**
+ * The canonical form of an SPDX license expression (`mit or apache-2.0` -> `MIT OR
+ * Apache-2.0`), or null when it is not one: every license must be on the SPDX license list
+ * (or a `LicenseRef-`), so `UNLICENSED`, `Proprietary` or free text are rejected.
+ */
+export function canonicalSpdxExpression(expression: string): string | null {
+  const tokens = expression
+    .replace(/([()])/g, ' $1 ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  const out: string[] = [];
+  let depth = 0;
+  let expectOperand = true;
+  let afterWith = false;
+
+  for (const token of tokens) {
+    if (expectOperand) {
+      if (token === '(' && !afterWith) {
+        depth++;
+        out.push(token);
+        continue;
+      }
+
+      const id = afterWith ? SPDX_EXCEPTIONS.get(token.toLowerCase()) : canonicalSpdxLicense(token);
+      if (!id) return null;
+
+      out.push(id);
+      expectOperand = false;
+      afterWith = false;
+    } else if (token === ')') {
+      if (depth === 0) return null;
+      depth--;
+      out.push(token);
+    } else {
+      const operator = token.toUpperCase();
+      if (!['AND', 'OR', 'WITH'].includes(operator)) return null;
+      // WITH only follows a single license: not `(...) WITH`, not `X WITH Y WITH Z`.
+      if (operator === 'WITH' && (out.at(-1) === ')' || out.at(-2) === 'WITH')) return null;
+
+      out.push(operator);
+      expectOperand = true;
+      afterWith = operator === 'WITH';
+    }
+  }
+
+  if (expectOperand || depth !== 0) return null;
+  return out.join(' ').replace(/\( /g, '(').replace(/ \)/g, ')');
+}
 
 export function isSpdxExpression(license: string): boolean {
-  return SPDX_EXPRESSION.test(license.trim());
+  return canonicalSpdxExpression(license) !== null;
+}
+
+function sameLicense(a: string, b: string): boolean {
+  const canonical = (license: string) =>
+    (canonicalSpdxExpression(license) ?? license.trim()).toLowerCase();
+  return canonical(a) === canonical(b);
 }
 
 /**
  * Copies the monorepo root `LICENSE` file into the project, so that manifests referring
- * to `LICENSE` (npm `files`, Python `license-files`) ship it. Returns whether the project
- * has a LICENSE file afterwards.
+ * to `LICENSE` (npm `files`, Python `license-files`) ship it. The root LICENSE is taken to
+ * hold the license of the root `package.json`; it is not copied for a project with another
+ * license, whose LICENSE text would then contradict its metadata. Returns whether the
+ * project has a LICENSE file afterwards.
  */
-export function copyRootLicense(tree: Tree, projectRoot: string): boolean {
+export function copyRootLicense(tree: Tree, projectRoot: string, license: string): boolean {
   const target = `${projectRoot}/LICENSE`;
   if (tree.exists(target)) return true;
 
   const content = tree.read('LICENSE');
   if (!content) return false;
 
+  const rootLicense = tree.exists('package.json')
+    ? (JSON.parse(tree.read('package.json', 'utf-8') ?? '{}').license as unknown)
+    : undefined;
+
+  if (typeof rootLicense === 'string' && !sameLicense(rootLicense, license)) {
+    logger.warn(
+      `Not copying the root LICENSE (${rootLicense}) into ${projectRoot}, whose license is ` +
+        `${license}: add a LICENSE file for ${license} there.`,
+    );
+    return false;
+  }
+
   tree.write(target, content);
   return true;
 }
 
 /**
- * The PEP 639 license lines for a pyproject.toml `[project]` table: `license` only for an
- * SPDX expression (build backends reject anything else), `license-files` only when the
- * project has a LICENSE file.
+ * The PEP 639 license lines for a pyproject.toml `[project]` table, each ending in a newline:
+ * `license` only for an SPDX expression (build backends reject anything else), in its
+ * canonical form, and `license-files` only when the project has a LICENSE file.
  */
 export function pyProjectLicenseLines(license: string, hasLicenseFile: boolean): string {
   const lines: string[] = [];
+  const expression = canonicalSpdxExpression(license);
 
-  if (isSpdxExpression(license)) lines.push(`license = "${license.trim()}"`);
+  if (expression) lines.push(`license = "${expression}"`);
   if (hasLicenseFile) lines.push('license-files = ["LICENSE"]');
 
-  return lines.join('\n');
+  return lines.map((line) => `${line}\n`).join('');
 }
 
 // ===== Workspace purge operations =====

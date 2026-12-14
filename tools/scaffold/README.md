@@ -115,7 +115,7 @@ All the commands given below, should be run from the monorepo root, unless state
 > 1. Use the same `<repo-namespace>` value for all projects.
 > 2. Use the same `<go-modules-prefix>` value for all projects.
 > 3. Ensure to use quotes while providing `<project-summary>` values.
-> 4. The `<license-type>` is an SPDX identifier like `MIT` or `Apache-2.0`, or a text like `Refer to LICENSE file`. `bufgen` requires `--license`; `typegen`, `py-lib`, `py-app`, `ts-lib` and `ts-app` default to `MIT`; `go-lib` and `go-app` have no license option. The monorepo root `LICENSE` file, when present, is copied into the published projects (`bufgen/py`, `bufgen/ts`, `py-lib`, `py-app`, `ts-lib`). Python projects declare the license only when it is an SPDX expression, as Python build tools reject other text.
+> 4. The `<license-type>` is an SPDX identifier like `MIT` or `Apache-2.0`, or a text like `Refer to LICENSE file`. `bufgen` requires `--license`; `typegen`, `py-lib`, `py-app`, `ts-lib` and `ts-app` default to `MIT`; `go-lib` and `go-app` have no license option. The monorepo root `LICENSE` file, when present, is copied into the published projects (`bufgen/py`, `bufgen/ts`, `py-lib`, `py-app`, `ts-lib`) whose license matches the root `package.json` `license` (or always, when the root declares none); for any other license, add the project's `LICENSE` yourself. Python projects declare the license only when it is a valid SPDX expression (`LicenseRef-...` included), as Python build tools reject other text such as `UNLICENSED` or `Proprietary`.
 > 5. Use one of `bufgen` or `typegen` to generate common types for polyglot projects. Using both could make the codebase complex and harder to maintain.
 
 ---
@@ -232,7 +232,7 @@ Besides registering the projects, `workspace-sync` runs `go work sync`, cleans a
 
 ### Register projects only
 
-`projects-sync` registers projects the same way as `workspace-sync`, but stops there: it does not resolve dependencies, clean, install or build. Use it when you want to control those steps yourself, for example in CI, after moving or copying project folders into `apps/<lang>/` or `libs/<lang>/`, or to check that the workspace files are up to date without waiting for a full install and build.
+`projects-sync` registers projects the same way as `workspace-sync`, but stops there: it does not resolve dependencies, clean, install or build. Use it when you want to control those steps yourself, for example in CI, after moving or copying project folders into `apps/<lang>/` or `libs/<lang>/`, or to register new projects without waiting for a full install and build.
 
 It scans the following folders and adds every project that is missing from the root-level workspace files. Existing entries are kept, so the command is idempotent.
 

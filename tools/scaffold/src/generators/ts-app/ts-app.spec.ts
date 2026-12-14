@@ -43,4 +43,12 @@ describe('ts-app generator', () => {
     expect(pkg.devDependencies.typescript).toBe('~6.0.3');
     expect(tree.read(`${root}/src/index.spec.ts`, 'utf-8')).toContain("from './index.js'");
   });
+
+  it('builds workspace dependencies before build, test and typecheck', async () => {
+    await tsAppGenerator(tree, options);
+    const { targets } = readProjectConfiguration(tree, 'test-namespace-test');
+    expect(targets?.build.dependsOn).toEqual(['^build']);
+    expect(targets?.test.dependsOn).toEqual(['^build']);
+    expect(targets?.typecheck).toEqual({ dependsOn: ['^typecheck', '^build'] });
+  });
 });

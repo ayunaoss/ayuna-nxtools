@@ -68,4 +68,14 @@ describe('py-lib generator', () => {
     expect(pyproject).toContain('license-files = ["LICENSE"]');
     expect(tree.read('libs/py/test-namespace-test/LICENSE', 'utf-8')).toBe('Apache License');
   });
+
+  it('does not copy a root LICENSE for another license, nor declare non-SPDX text', async () => {
+    tree.write('LICENSE', 'MIT License');
+    tree.write('package.json', JSON.stringify({ name: 'root', license: 'MIT' }));
+    await pyLibGenerator(tree, { ...options, license: 'Proprietary' });
+    const pyproject = tree.read('libs/py/test-namespace-test/pyproject.toml', 'utf-8');
+    expect(pyproject).not.toMatch(/^license/m);
+    expect(pyproject).toMatch(/requires-python = "[^"]+"\nauthors = /);
+    expect(tree.exists('libs/py/test-namespace-test/LICENSE')).toBe(false);
+  });
 });

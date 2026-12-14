@@ -53,7 +53,7 @@ export async function initBufgenGenerator(tree: Tree, options: InitBufgenGenerat
       pysync: {
         executor: 'nx:run-commands',
         options: {
-          command: 'uv sync --active --all-groups',
+          command: 'uv sync --active --all-groups --inexact',
           cwd: 'bufgen/py',
         },
       },
@@ -69,7 +69,7 @@ export async function initBufgenGenerator(tree: Tree, options: InitBufgenGenerat
 
   // bufgen/py and bufgen/ts are published packages whose manifests ship a LICENSE file.
   const hasLicenseFile = ['bufgen/py', 'bufgen/ts']
-    .map((projectRoot) => copyRootLicense(tree, projectRoot))
+    .map((projectRoot) => copyRootLicense(tree, projectRoot, options.license))
     .every(Boolean);
 
   generateFiles(tree, join(generatorDirectory, 'files'), 'bufgen', {

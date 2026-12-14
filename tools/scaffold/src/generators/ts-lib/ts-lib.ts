@@ -20,6 +20,7 @@ export async function tsLibGenerator(tree: Tree, options: TsLibGeneratorSchema) 
     targets: {
       build: {
         executor: 'nx:run-commands',
+        dependsOn: ['^build'],
         options: {
           command: `pnpm run build`,
           cwd: projectRoot,
@@ -34,13 +35,21 @@ export async function tsLibGenerator(tree: Tree, options: TsLibGeneratorSchema) 
       },
       test: {
         executor: 'nx:run-commands',
+        dependsOn: ['^build'],
         options: {
           command: `pnpm run test`,
           cwd: projectRoot,
         },
       },
+      // Merged into the typecheck target inferred by @nx/js/typescript: workspace packages
+      // resolve to their built `dist`, so build them first.
+      typecheck: {
+        dependsOn: ['^typecheck', '^build'],
+      },
     },
   });
+
+  const license = options.license ?? DEFAULT_LICENSE;
 
   generateFiles(tree, join(generatorDirectory, 'files'), projectRoot, {
     name: resolvedNames.fileName,
@@ -51,12 +60,12 @@ export async function tsLibGenerator(tree: Tree, options: TsLibGeneratorSchema) 
     repoNamespaceClass: resolvedNs.className,
     authorName: options.authorName,
     authorEmail: options.authorEmail,
-    license: options.license ?? DEFAULT_LICENSE,
+    license,
     summary: options.summary ?? 'My sample TypeScript library',
     tmpl: '',
   });
 
-  copyRootLicense(tree, projectRoot);
+  copyRootLicense(tree, projectRoot, license);
   updatePnpmWorkspace(tree, projectRoot);
   await formatFiles(tree);
 }
