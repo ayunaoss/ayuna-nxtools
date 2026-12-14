@@ -781,8 +781,76 @@ export function syncPnpmWorkspace(root: string): boolean {
   return true;
 }
 
+// --- bufgen ---
+
+export type CommandRunner = (command: string, cwd: string) => void;
+
+const runCommand: CommandRunner = (command, cwd) => {
+  execSync(command, { cwd, stdio: 'inherit' });
+};
+
+// Folders under bufgen/ that hold generated code or packages, not .proto sources.
+const BUFGEN_NON_SOURCE_DIRS = new Set([
+  ...GENERATED_OUTPUTS,
+  ...SCHEMA_OUTPUTS,
+  'node_modules',
+  '.venv',
+]);
+
+function hasProtoFiles(dir: string, top = true): boolean {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (top && BUFGEN_NON_SOURCE_DIRS.has(entry.name)) continue;
+      if (entry.name.startsWith('.')) continue;
+      if (hasProtoFiles(join(dir, entry.name), false)) return true;
+    } else if (entry.isFile() && entry.name.endsWith('.proto')) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Prepares the bufgen code generation, so that the install and build steps that follow
+ * find the generated bindings: resolves the buf dependencies into `buf.lock` when it is
+ * missing (an existing lock is kept, so the dependency versions stay pinned), generates
+ * the Go, Python and TypeScript code from the .proto files, and tidies `bufgen/go`.
+ * Skipped when there is no `bufgen/buf.yaml`.
+ */
+export function syncBufgen(root: string, run: CommandRunner = runCommand): boolean {
+  const bufgenDir = join(root, 'bufgen');
+
+  if (!existsSync(join(bufgenDir, 'buf.yaml'))) {
+    console.log('bufgen/buf.yaml not found, skipping bufgen code generation.');
+    return true;
+  }
+
+  if (!existsSync(join(bufgenDir, 'buf.lock'))) {
+    console.log('bufgen/buf.lock not found, resolving buf dependencies...');
+    run('buf dep update', bufgenDir);
+  }
+
+  if (!hasProtoFiles(bufgenDir)) {
+    console.log('No .proto files found under bufgen, skipping buf generate.');
+    return true;
+  }
+
+  console.log('Generating bufgen code...');
+  run('buf generate', bufgenDir);
+
+  const goDir = join(bufgenDir, 'go');
+  if (existsSync(join(goDir, 'go.mod'))) {
+    run('go mod tidy', goDir);
+  }
+
+  return true;
+}
+
 export function syncRoot(root: string): boolean {
   try {
+    syncBufgen(root);
+
     if (existsSync(join(root, 'go.work'))) {
       execSync('go work sync', { cwd: root, stdio: 'inherit' });
     }

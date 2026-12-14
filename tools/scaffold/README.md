@@ -226,7 +226,7 @@ pnpm nx workspace-sync
 pnpm nx sync
 ```
 
-Besides registering the projects, `workspace-sync` runs `go work sync`, cleans and reinstalls the pnpm packages (`pnpm clean && pnpm install`), runs `uv sync --refresh --all-groups --all-packages` and builds every project.
+Besides registering the projects, `workspace-sync` prepares the bufgen code generation when a `bufgen/buf.yaml` exists: it runs `buf dep update` when `bufgen/buf.lock` is missing (an existing lock is kept), `buf generate` when there are `.proto` files, and `go mod tidy` in `bufgen/go`. It then runs `go work sync`, cleans and reinstalls the pnpm packages (`pnpm clean && pnpm install`), runs `uv sync --refresh --all-groups --all-packages` and builds every project.
 
 ---
 

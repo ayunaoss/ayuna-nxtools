@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createTreeWithEmptyWorkspace } from '@nx/devkit/testing';
 import {
   canonicalSpdxExpression,
@@ -6,6 +9,7 @@ import {
   goPackageName,
   isSpdxExpression,
   pyProjectLicenseLines,
+  syncBufgen,
 } from './utils.js';
 
 describe('goPackageName', () => {
@@ -95,5 +99,64 @@ describe('license helpers', () => {
   it('reports no LICENSE without a root LICENSE', () => {
     const tree = createTreeWithEmptyWorkspace();
     expect(copyRootLicense(tree, 'libs/py/a', 'MIT')).toBe(false);
+  });
+});
+
+describe('syncBufgen', () => {
+  let root: string;
+  let commands: string[];
+  const run = (command: string, cwd: string) => {
+    commands.push(`${cwd.slice(root.length + 1)}: ${command}`);
+  };
+  const write = (path: string, content = '') => {
+    mkdirSync(join(root, path, '..'), { recursive: true });
+    writeFileSync(join(root, path), content);
+  };
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), 'sync-bufgen-'));
+    commands = [];
+  });
+
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it('skips a workspace without bufgen', () => {
+    expect(syncBufgen(root, run)).toBe(true);
+    expect(commands).toEqual([]);
+  });
+
+  it('resolves dependencies when buf.lock is missing, then generates', () => {
+    write('bufgen/buf.yaml');
+    write('bufgen/acme/v1/greeting.proto');
+    write('bufgen/go/go.mod');
+
+    expect(syncBufgen(root, run)).toBe(true);
+    expect(commands).toEqual([
+      'bufgen: buf dep update',
+      'bufgen: buf generate',
+      'bufgen/go: go mod tidy',
+    ]);
+  });
+
+  it('keeps an existing buf.lock', () => {
+    write('bufgen/buf.yaml');
+    write('bufgen/buf.lock');
+    write('bufgen/acme/v1/greeting.proto');
+
+    syncBufgen(root, run);
+    expect(commands).toEqual(['bufgen: buf generate']);
+  });
+
+  it('does not generate without .proto sources', () => {
+    write('bufgen/buf.yaml');
+    write('bufgen/buf.lock');
+    // Imported protos copied into generated or installed folders are not sources.
+    write('bufgen/ts/node_modules/pkg/a.proto');
+    write('bufgen/py/google/api/annotations.proto');
+
+    syncBufgen(root, run);
+    expect(commands).toEqual([]);
   });
 });
